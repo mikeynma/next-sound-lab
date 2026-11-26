@@ -28,7 +28,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="../../" aria-label="Next Sound Lab, the front page"><img src="../../icon.png" width="32" height="32" alt=""><span>Next Sound Lab</span></a>
-    <nav aria-label="Sections"><a href="#how">How it works</a><a href="#screens">Screens</a><a href="#download">Download</a><a href="../../#demos">The demo</a></nav>
+    <nav aria-label="Sections"><a href="#how">How it works</a><a href="#making-of">Making-of and code</a><a href="#screens">Screens</a><a href="#download">Download</a><a href="../../#demos">The demo</a></nav>
   </div>
 </header>
 
@@ -40,7 +40,7 @@
     <p class="lead">Eight sampled voices on the ZX Spectrum Next, played by the Copper one byte a scan line, with the DMA on two more DACs. An 80-bar song of our own and a 90s-style demo around it.</p>
     <p>This page is for a Next owner who knows a bit of Z80. It says how the sound gets out with no CPU time spent on it, how the mixer fills it twice a frame, and how the demo shares the same Copper list. Every number here comes from the source or from a run in an emulator.</p>
     <div class="listen"><p><small>the song once through, recorded from the emulated Next, 2 min 36 s</small><br><audio controls preload="none" style="width:100%;max-width:440px" src="../../audio/eight-voices.mp3"></audio></p></div>
-    <div class="actions"><a class="btn" href="../../files/sounds-lab.nex" download>Download sounds-lab.nex</a><a class="btn btn-ghost" href="../../#watch">Watch the whole demo</a></div>
+    <div class="actions"><a class="btn" href="../../files/sounds-lab.nex" download>Download sounds-lab.nex</a><a class="btn btn-ghost" href="../../#watch">Watch the whole demo</a><a class="btn btn-ghost" href="#making-of">The making-of and code</a></div>
   </div>
   <figure class="hero-shot">
     <a class="shot" href="../../shots/climax-logo.png" data-caption="The climax: the logo with 48 bobs flying round it, over copper bars, with the oscilloscope and the scroller."><img src="../../shots/climax-logo.png" width="640" height="512" alt="The chrome SOUNDS LAB logo over copper bars with dozens of shiny coloured bobs around it, the oscilloscope and a rainbow scroller"></a>
@@ -87,7 +87,7 @@
             <text x="309" y="88" fill="#b3b3cc" font-size="12">WAIT, MOVE $2C, MOVE $2E</text>
             <text x="309" y="104" fill="#b3b3cc" font-size="12">left and right buses</text>
             <text x="309" y="190" font-weight="700">zxnDMA</text>
-            <text x="309" y="212" fill="#b3b3cc" font-size="12">burst, prescaler 57</text>
+            <text x="309" y="212" fill="#b3b3cc" font-size="12">burst, a byte a line</text>
             <text x="309" y="228" fill="#b3b3cc" font-size="12">to port $DF</text>
             <text x="309" y="244" fill="#b3b3cc" font-size="12">the centre bus</text>
             <text x="508" y="45">DAC B</text>
@@ -120,10 +120,10 @@
       <p>311 lines, 49.36 times a second, is <b>15,351 samples a second</b> for each of the three buses.</p>
 
       <h2>Prescaler 57 is one line, exactly</h2>
-      <p>The DMA's rate is 875 kHz divided by its prescaler, and 875 kHz is the 28 MHz clock divided by 32. So prescaler 57 sends a byte every 57 &times; 32 = 1,824 T: <b>exactly one scan line</b>. The centre bus stays in step with the Copper's buses for ever, and every bus plays at the same 15,351 Hz.</p>
+      <p>The DMA's rate is 875 kHz divided by its prescaler, and 875 kHz is the 28 MHz clock divided by 32. So prescaler 57 sends a byte every 57 &times; 32 = 1,824 T: <b>exactly one scan line</b>, and every bus plays at the same 15,351 Hz. That is the core's maths; an emulator's DMA may run slower, so the engine times it against the raster at start-up and, if it plays less than a byte a line, lowers the prescaler to suit (<a href="#mo-dma">the making-of</a> has how).</p>
 
       <h2>Two interrupts, two halves</h2>
-      <p>Two line interrupts a frame, at lines 0 and 156, split the frame into halves of 156 and 155 lines. Each one restarts the DMA on the centre half that is starting, then mixes the half that has just played and writes it into the Copper list. So the half being filled is never the half being played. The song ticks once a frame, at line 0.</p>
+      <p>Two line interrupts a frame, at lines 0 and 156, split the frame into halves of 156 and 155 lines. Each one restarts the DMA on the centre half that is starting, then mixes the half that has just played and writes it into the Copper list. So the half being filled is never the half being played. Each interrupt is set a line early and waits on the raster for its line, so the DMA restarts at the same point every frame. The song ticks once a frame, at line 0.</p>
       <p>Writing the list is unrolled: per line it sends six bytes with <code>out (c)</code> through nextreg <code>$60</code>: the WAIT, then each MOVE's register and value. Nextreg <code>$61</code>/<code>$62</code> point it at the right half without restarting the Copper.</p>
 
       <h2>Eight voices in Z80N</h2>
@@ -133,7 +133,7 @@
         <li><b>Below its own pitch</b> it keeps the position's fraction in A', adds the step's fraction each sample, and moves on a byte when that carries: 64 T a sample. Above it, a byte more each time: 70 T.</li>
         <li>The inner loops are unrolled for a whole half, and entered part-way for the number of lines.</li>
       </ul>
-      <p>The engine's code lives in pages 60-61, which the interrupt maps into slots 6-7 while it runs and then puts back. A voice's sample page and the next go into slots 0-1 (a half can cross a page), and the volume tables into slot 3. Bank 2 holds only the entry points and what the demo reads. The sound takes <b>26% of the CPU on average, and 38.5% at the busiest bar</b>.</p>
+      <p>The engine's code lives in pages 60-61, which the interrupt maps into slots 6-7 while it runs and then puts back. A voice's sample page and the next go into slots 0-1 (a half can cross a page), and the volume tables into slot 3. Bank 2 holds the entry points and what the demo reads. The sound takes <b>27% of the CPU on average, and 39.6% at the busiest bar</b>.</p>
 
       <h2>The song</h2>
       <p>The song is 80 bars at 123.4 BPM, 2 min 36 s, in C minor, up a tone to D minor at bar 56 and back for the end. Its sounds are synthesised by our own script: kick, snare, clap, hats, a bass, minor stabs, a lead, and looped string pads with loop lengths chosen to keep them in tune. The shouts were spoken by the Kokoro speech model, then trimmed, compressed and roughened.</p>
@@ -146,19 +146,1255 @@
 
       <h2>The demo shares the Copper list</h2>
       <p>On 89 lines, Layer 2 rows 32 to 120, each line in the list gets one more MOVE, of a register and a value the demo chooses. Behind the logo it is nextreg <code>$4A</code>, the fallback colour, which shows through wherever Layer 2 is transparent: that paints the sky and the five <b>copper bars</b>. On the plasma it is <code>$16</code>, Layer 2's X scroll, which bends the top third into a <b>wobble</b>. The music and the picture come from the same list, so they move in exact step.</p>
-      <p>The oscilloscope is drawn from the very buffers being played: 156 dots a side, what each ear hears.</p>
+      <p>The oscilloscope is drawn from the mixer's own buffers, just filled and about to be played: 156 dots a side, what each ear hears.</p>
 
       <h2>Pictures that never move</h2>
       <p>The demo keeps three full 320&times;256 screens in memory and never redraws them: the logo, the plasma and the tunnel. Nextreg <code>$12</code> picks which one Layer 2 shows. A switch takes effect at the next pixel, so each cut happens under a white flash. The plasma and the tunnel are pictures of palette numbers, and only their palettes move: the plasma turns a loop of 256 colours, and the tunnel steps through 64 palettes, 8 turns by 8 depths of an 8&times;8 texture.</p>
       <p>Every frame all 256 colours go through one of 17 brightness tables, so fades, beat flashes and cut flashes are one number. With 32 stars, 48 bobs and 21 scroller letters as sprites on top, every part runs at the full frame rate: not one frame dropped over the whole song in JNEXT.</p>
 
       <h2>How it was checked</h2>
-      <p>The script that makes the song also plays it through a Python model of the song player and the mixer, the same volume tables, steps and half-frame boundaries, and refuses a mix that would overflow a bus. JNEXT can log every DAC write with its T-state. Over the whole song and into its loop, with the demo running, <b>every byte</b> the Next wrote to the four DACs matched the model: 10,283,268 bytes, none different. The Copper's writes came 1,799 to 1,849 T apart, JNEXT's usual jitter around one 1,824 T line.</p>
-      <p>Then it was run and listened to in CSpect 3.3.1, which needed one change: CSpect stops when the Copper runs memory that hasn't been written, so the list is now written with the Copper stopped, then started. It played as it should. It has not yet been run on a real Next.</p>
+      <p>The script that makes the song also plays it through a Python model of the song player and the mixer, the same volume tables, steps and half-frame boundaries, and refuses a mix that would overflow a bus. JNEXT can log every DAC write with its T-state. Over the whole song and into its loop, with the demo running, <b>every byte</b> the Next wrote to the four DACs matched the model: 10,282,024 bytes, none different. The DMA's bytes came at most 1,913 T apart, JNEXT's usual jitter around one 1,824 T line, and kept in step with the Copper's.</p>
+      <p>Then it was run and listened to in CSpect 3.3.1, which needed one change: CSpect stops when the Copper runs memory that hasn't been written, so the list is now written with the Copper stopped, then started. It played as it should. Later, CSpect's DMA was measured playing 0.925 bytes a line at prescaler 57, so the last bytes of each centre half were being cut off; the engine now times the DMA at start-up and sets its rate to suit. That build is still to be heard in CSpect. It has not yet been run on a real Next.</p>
     </div>
     <aside class="card numbers">
       <h3>The numbers</h3>
-      <dl><dt>Machine</dt><dd>ZX Spectrum Next, 1MB, no Pi</dd><dt>Sound</dt><dd>15,351 Hz, three 8-bit buses: left, right and centre</dd><dt>Voices</dt><dd>8</dd><dt>The song</dt><dd>80 bars, 123.4 BPM, 2 min 36 s</dd><dt>The sound's cost</dt><dd>26% of the CPU on average, 38.5% at the busiest bar</dd><dt>Copper list</dt><dd>1,023 of 1,024 instructions</dd><dt>Samples</dt><dd>217K, in 28 pages</dd><dt>The demo</dt><dd>every frame, none dropped</dd><dt>Checked</dt><dd>10,283,268 DAC bytes, all as the model says</dd></dl>
+      <dl><dt>Machine</dt><dd>ZX Spectrum Next, 1MB</dd><dt>Sound</dt><dd>15,351 Hz, three 8-bit buses: left, right and centre</dd><dt>Voices</dt><dd>8</dd><dt>The song</dt><dd>80 bars, 123.4 BPM, 2 min 36 s</dd><dt>The sound's cost</dt><dd>27% of the CPU on average, 39.6% at the busiest bar</dd><dt>Copper list</dt><dd>1,023 of 1,024 instructions</dd><dt>Samples</dt><dd>217K, in 28 pages</dd><dt>The demo</dt><dd>every frame, none dropped</dd><dt>Checked</dt><dd>10,282,024 DAC bytes, all as the model says</dd></dl>
+    </aside>
+  </div>
+</section>
+
+<section id="making-of" class="wrap">
+  <p class="eyebrow">The making-of</p>
+  <div class="tech">
+    <div class="tech-text making">
+      <h2>Take the tricks home</h2>
+      <p>This half is for coders who want to use these tricks in their own Next programs. For each one: what we wanted, why the obvious way fails on the Next, what we did, and then the routine itself. The code below is pulled from the demo's source every time this page is built, so it is the code that runs, comments and all.</p>
+      <p>The same tricks come as <b>drop-in routines</b> in the codekit: each one a commented <code>.asm</code> file with a tiny test program that builds with sjasmplus and runs on its own, under the MIT licence. Put the four sound pieces together and you have the whole engine. This section is also a PDF.</p>
+      <div class="actions"><a class="btn" href="../../files/sounds-lab-codekit.zip" download>Download the codekit (.zip)</a><a class="btn btn-ghost" href="../../files/eight-voices-making-of.pdf">The making-of as a PDF</a></div>
+
+      <nav class="toc card" aria-label="The tricks">
+        <h3>The tricks</h3>
+        <ol>
+          <li><a href="#mo-im2">Our own interrupt, on the line we choose</a></li>
+          <li><a href="#mo-lines">Count the lines</a></li>
+          <li><a href="#mo-halves">Two halves: fill one while the other plays</a></li>
+          <li><a href="#mo-copper">The Copper plays the left and right</a></li>
+          <li><a href="#mo-dma">The DMA plays the centre, at a rate it measures</a></li>
+          <li><a href="#mo-mixer">The mixer: eight voices in Z80N</a></li>
+          <li><a href="#mo-song">The song player</a></li>
+          <li><a href="#mo-layer2">Layer 2 at 320&times;256</a></li>
+          <li><a href="#mo-band">Copper bars from the sound's own list</a></li>
+          <li><a href="#mo-pictures">Pictures that never move</a></li>
+          <li><a href="#mo-scope">An oscilloscope of the bytes being played</a></li>
+          <li><a href="#mo-credit">How it was made</a></li>
+        </ol>
+      </nav>
+
+      <article class="trick" id="mo-im2">
+      <h2>Our own interrupt, on the line we choose</h2>
+      <p class="step"><span>Wanted</span> The mixer's work twice a frame, starting at known scan lines, with code that pages its own memory into every slot and uses IY.</p>
+      <p class="step"><span>The obvious way</span> IM 1 and the ULA's frame interrupt. The ROM's handler needs the ROM in slots 0-1, where the mixer keeps the samples it is reading, and it writes through IY into the system variables. And a frame interrupt comes once a frame, at one place.</p>
+      <p class="step"><span>What we did</span> Hardware IM 2: with nextreg <code>$C0</code> = 1 the vector is <code>I</code> &times; 256 + the source &times; 2, and the line interrupt is source 0. The table at <code>$BE00</code> is 257 bytes of <code>$BF</code>, so every entry, and any stray vector, leads to <code>$BFBF</code>, where a <code>JP</code> to the handler sits. Nextreg <code>$22</code>/<code>$23</code> set the line, and the handler sets the next one each time.</p>
+<!--src src/main.asm start im2_table -sources -irq0,-->
+<figure class="code"><figcaption><code>src/main.asm</code> <span>start, im2_table</span> <small>23 lines</small></figcaption><pre><code><span class="l">start:</span>
+    di
+    ld sp, stack_top
+    ld a, high im2_table        <span class="c">; our own interrupt: the ROM&#x27;s IM 1 handler writes</span>
+    ld i, a                     <span class="c">; through IY, so we never go back to it</span>
+    im 2
+    nextreg $07, 3              <span class="c">; 28 MHz</span>
+    call palette_init
+    call l2_init
+    call snd_init
+    call demo_init
+    ei
+    jp demo_loop
+
+    ASSERT $ &lt;= $BE00           <span class="c">; room for the interrupt table below</span>
+    ORG $BE00
+<span class="l">im2_table:</span>                      <span class="c">; hardware IM 2: the vector is the source x 2 (snd_setup);</span>
+    DS 257, $BF                 <span class="c">; every entry but the CTC&#x27;s goes to $BFBF, the line interrupt&#x27;s</span>
+    ...
+    ORG $BFBF
+<span class="l">im2_handler:</span>                    <span class="c">; the line interrupt, twice a frame</span>
+    jp snd_irq
+    ASSERT $ &lt;= $C000           <span class="c">; slots 6-7 are borrowed to map Layer 2</span></code></pre></figure>
+<!--/src-->
+      <p>One trap took a while to find. In hardware IM 2 a source stays <b>in service</b> until a <code>RETI</code>, and holds back every lower source meanwhile. The line interrupt is the highest, so a long handler blocked the CTC's interrupts even after an <code>EI</code>. The cure is two instructions: <code>CALL</code> a lone <code>RETI</code> first thing, then <code>EI</code>. The engine's handler starts that way; here is the codekit's copy, with the reason:</p>
+<!--src codekit/im2_line.asm im2_reti-->
+<figure class="code"><figcaption><code>codekit/im2_line.asm</code> <span>im2_reti</span> <small>4 lines</small></figcaption><pre><code><span class="c">; CALL this first in a handler: the RETI takes the interrupt out of service at once, so lower</span>
+<span class="c">; sources (the CTC) can break into the rest of it once you EI. Keeps every register.</span>
+<span class="l">im2_reti:</span>
+    reti</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>im2_line.asm</code> (<code>im2_init</code>, <code>line_irq_at</code>, <code>im2_reti</code>). Its test splits the border at line 96 and counts frames.</p>
+      </article>
+
+      <article class="trick" id="mo-lines">
+      <h2>Count the lines</h2>
+      <p class="step"><span>Wanted</span> One sample a scan line on all three buses: the Copper's two and the DMA's, in step for ever.</p>
+      <p class="step"><span>The obvious way</span> Assume 312 lines a frame, the number everyone remembers from the 48K. At 50 Hz with the Next's 128K timing a frame is <b>311 lines</b> of 1,824 T at 28 MHz. Our first Copper list waited for a line that never came and lost a sample every frame; it showed up as the stream sliding one place against the model.</p>
+      <p class="step"><span>What we did</span> Count them at start-up: follow the raster's line number in nextreg <code>$1E</code>/<code>$1F</code> back to 0, then up to its highest value. The top byte is read twice, in case the line rolls over between the two reads. The count sets the halves (156 lines and the rest), where the Copper list ends, and the DMA's rate (below).</p>
+<!--src src/mixcode.asm snd_count_lines-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>snd_count_lines</span> <small>47 lines</small></figcaption><pre><code><span class="c">; HL = scan lines a frame, counted with nextreg $1E/$1F. Interrupts off. Clobbers AF, BC, DE.</span>
+<span class="l">snd_count_lines:</span>
+    call .read
+<span class="l">.top:</span>                           <span class="c">; wait for the count to go back to 0</span>
+    ld h, d
+    ld l, e
+    call .read
+    push hl
+    or a
+    sbc hl, de
+    pop hl
+    jr z, .top
+    jr c, .top
+<span class="l">.track:</span>                         <span class="c">; then follow it to the bottom</span>
+    ld h, d
+    ld l, e
+    call .read
+    push hl
+    or a
+    sbc hl, de
+    pop hl
+    jr z, .track
+    jr c, .track
+    inc hl
+    ret
+<span class="l">.read:</span>                          <span class="c">; DE = the line now (reads the top byte twice in case it rolls)</span>
+    ld bc, $243B
+    ld a, $1E
+    out (c), a
+    inc b
+    in d, (c)
+    dec b
+    ld a, $1F
+    out (c), a
+    inc b
+    in e, (c)
+    dec b
+    ld a, $1E
+    out (c), a
+    inc b
+    in a, (c)
+    cp d
+    jr nz, .read
+    ld a, d
+    and 1
+    ld d, a
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>linecount.asm</code> (<code>count_lines</code>, <code>line_prescaler</code>). Its test prints 311 and 57.</p>
+      </article>
+
+      <article class="trick" id="mo-halves">
+      <h2>Two halves: fill one while the other plays</h2>
+      <p class="step"><span>Wanted</span> A steady stream of bytes to three buses, with the mixing done in big, fast blocks rather than a byte at a time.</p>
+      <p class="step"><span>The obvious way</span> One interrupt a frame that mixes the whole next frame. Then the buffer being filled is the buffer being played, unless there are two of everything, and the first half of the frame waits on the slowest mix.</p>
+      <p class="step"><span>What we did</span> Split the frame at line 156. Two line interrupts a frame, at lines 0 and 156, each restart the DMA on the centre half that is starting, then mix the half that has <b>just played</b> and write it into the Copper list. The Copper plays from its list, so the left and right buffers are free again once copied in; only the centre needs two buffers, one for the DMA to play while the other is filled. The song ticks once a frame, at line 0.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 760 230" role="img" aria-labelledby="tl-t">
+          <title id="tl-t">One frame of 311 lines. The Copper and the DMA play half A, lines 0 to 155, then half B, lines 156 to 310. The interrupt at line 0 mixes half B and writes it into the Copper list while half A plays; the interrupt at line 156 mixes the next frame's half A while half B plays.</title>
+          <defs>
+            <marker id="tl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3b3cc"/></marker>
+          </defs>
+          <g font-family="Geist, system-ui, sans-serif" font-size="13" fill="#f1f1f6">
+            <text x="8" y="72" fill="#b3b3cc">Playing</text>
+            <text x="8" y="164" fill="#b3b3cc">The CPU</text>
+            <g stroke-width="1.5">
+              <rect x="92" y="48" width="324" height="38" rx="3" fill="#0f2a33" stroke="#8fdcff"/>
+              <rect x="416" y="48" width="324" height="38" rx="3" fill="#33260f" stroke="#f0b450"/>
+              <rect x="92" y="142" width="120" height="36" rx="3" fill="#33260f" stroke="#f0b450"/>
+              <rect x="416" y="142" width="120" height="36" rx="3" fill="#0f2a33" stroke="#8fdcff"/>
+            </g>
+            <g stroke="#b3b3cc" stroke-dasharray="4 4" stroke-width="1"><path d="M92 26V196"/><path d="M416 26V196"/><path d="M740 26V196"/></g>
+            <text x="92" y="18" text-anchor="middle" font-weight="700">line 0</text>
+            <text x="416" y="18" text-anchor="middle" font-weight="700">line 156</text>
+            <text x="740" y="18" text-anchor="middle" font-weight="700">line 0</text>
+            <text x="254" y="72" text-anchor="middle">half A: lines 0-155</text>
+            <text x="578" y="72" text-anchor="middle">half B: lines 156-310</text>
+            <text x="152" y="165" text-anchor="middle" font-size="12">mix half B, write it</text>
+            <text x="476" y="165" text-anchor="middle" font-size="12">mix the next A</text>
+            <text x="92" y="216" font-size="12" fill="#b3b3cc">each interrupt restarts the DMA on the half that starts, then mixes the one that has just played</text>
+            <g fill="none" stroke="#b3b3cc" stroke-width="1.5">
+              <path d="M212 152 C330 140 470 120 540 90" marker-end="url(#tl-a)"/>
+              <path d="M536 152 C640 140 720 120 752 92" marker-end="url(#tl-a)"/>
+            </g>
+          </g>
+        </svg>
+        <figcaption>One frame. While the Copper and the DMA play one half, the CPU fills the other: about a fifth of a frame each time at the busiest bar.</figcaption>
+      </figure>
+      <p>Here is that interrupt as the codekit has it, in its tests' <code>engine.asm</code>. The engine's own does the same, and a little more: it sets each interrupt a line early and waits on the raster for the line to start, so the DMA restarts at the same point every frame however late the interrupt was taken.</p>
+<!--src codekit/examples/engine.asm engine_irq-->
+<figure class="code long"><figcaption><code>codekit/examples/engine.asm</code> <span>engine_irq</span> <small>54 lines</small></figcaption><pre><code><span class="c">; The line interrupt. Keeps every register.</span>
+<span class="l">engine_irq:</span>
+    call im2_reti               <span class="c">; out of service; interrupts stay off till the end</span>
+    push af
+    push bc
+    push de
+    push hl
+    push ix
+    push iy
+    ex af, af&#x27;
+    push af
+    ld a, (eng_phase)
+    xor 1
+    ld (eng_phase), a
+    jr z, .mid
+    ld hl, mix_bufC0            <span class="c">; line 0</span>
+    ld a, CDAC_HALF
+    call dma_dac_go
+    ld hl, CDAC_HALF
+    call line_irq_at
+    ld hl, (eng_frames)
+    inc hl
+    ld (eng_frames), hl
+    IFDEF ENGINE_SONG
+    call song_tick
+    ENDIF
+    ld a, (eng_h2)
+    ld b, high mix_bufC1
+    call mix_half
+    call cdac_h1
+    jr .done
+<span class="l">.mid:</span>
+    ld hl, mix_bufC1            <span class="c">; line 156</span>
+    ld a, (eng_h2)
+    call dma_dac_go
+    ld hl, 0
+    call line_irq_at
+    ld a, CDAC_HALF
+    ld b, high mix_bufC0
+    call mix_half
+    call cdac_h0
+    ld hl, eng_mid              <span class="c">; main code may now read the buffers for the next frame&#x27;s</span>
+    inc (hl)                    <span class="c">; first half (the scope), till line 0</span>
+<span class="l">.done:</span>
+    pop af
+    ex af, af&#x27;
+    pop iy
+    pop ix
+    pop hl
+    pop de
+    pop bc
+    pop af
+    ei
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>examples/engine.asm</code> puts the four sound pieces below together like this; the song player and scope tests run on it.</p>
+      </article>
+
+      <article class="trick" id="mo-copper">
+      <h2>The Copper plays the left and right</h2>
+      <p class="step"><span>Wanted</span> Two buses out to DACs B and C, a byte a scan line each, with no CPU time spent on the output.</p>
+      <p class="step"><span>The obvious way</span> Write the DACs from the CPU, from a line interrupt or a timed loop. That is 622 writes a frame at exact moments: hundreds of interrupts, or a CPU that does nothing else.</p>
+      <p class="step"><span>What we did</span> The DACs are nextregs, <code>$2C</code> and <code>$2E</code>, and the Copper writes nextregs on the lines you choose. So the list holds a WAIT and two MOVEs for every line, and the mixer's bytes are written into the list itself, half a frame at a time. The writers are unrolled, one macro a line, with the bytes' addresses fixed at assembly: <b>19 bytes and 102 T a line</b>. Each writes through nextreg <code>$60</code> from the half's place in the list (<code>$61</code>/<code>$62</code>), with the Copper running: writing <code>$62</code>'s mode again doesn't restart it. On the band's 89 lines, a third MOVE goes in for the demo (below).</p>
+<!--src src/mixcode.asm COP_LINE cop_h0 cop_h1-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>COP_LINE, cop_h0, cop_h1</span> <small>67 lines</small></figcaption><pre><code><span class="c">; The Copper list&#x27;s lines, one writer per half, unrolled. A line: WAIT line; MOVE $2C, its</span>
+<span class="c">; left byte; MOVE $2E, its right byte; and on the band&#x27;s lines MOVE band_reg, its band_vals</span>
+<span class="c">; byte. In: D = $80 | line &gt;&gt; 8, L = line &amp; 255, E = $2C, H = $2E, BC = $253B with $60 picked.</span>
+    MACRO COP_LINE cl_line, cl_at
+    out (c), d
+    out (c), l
+    inc l
+    out (c), e
+    ld a, (bufL + cl_at)
+    out (c), a
+    out (c), h
+    ld a, (bufR + cl_at)
+    out (c), a
+    IF cl_line &gt;= BAND_TOP &amp;&amp; cl_line &lt; BAND_TOP + BAND_N
+    ld a, (band_reg)
+    out (c), a
+    ld a, (band_vals + cl_line - BAND_TOP)
+    out (c), a
+    ENDIF
+    ENDM
+
+<span class="c">; Lines 0-155 from bufL and bufR&#x27;s first 156 bytes. Leaves nextreg $60 selected on $243B.</span>
+<span class="c">; Clobbers AF, BC, DE, HL.</span>
+<span class="l">cop_h0:</span>
+    nextreg $61, 0
+    ld a, (cop_mode)            <span class="c">; run, restart at the top of every frame (0 while starting)</span>
+    nextreg $62, a
+    ld bc, $243B
+    ld a, $60
+    out (c), a
+    inc b
+    ld de, $802C
+    ld hl, $2E00
+cl_n = 0
+    DUP SND_HALF
+    COP_LINE cl_n, cl_n
+cl_n = cl_n + 1
+    EDUP
+    ret
+
+<span class="c">; Lines 156 on from bufL and bufR (snd_setup puts a RET after the frame&#x27;s last line).</span>
+<span class="c">; Leaves nextreg $60 selected on $243B. Clobbers AF, BC, DE, HL.</span>
+<span class="l">cop_h1:</span>
+    nextreg $61, low SND_H2_BYTE
+    ld a, (cop_mode)
+    or high SND_H2_BYTE
+    nextreg $62, a
+    ld bc, $243B
+    ld a, $60
+    out (c), a
+    inc b
+    ld de, $802C
+    ld hl, $2E00 | SND_HALF
+cl_n = SND_HALF
+    DUP 256 - SND_HALF
+    COP_LINE cl_n, cl_n - SND_HALF
+cl_n = cl_n + 1
+    EDUP
+    inc d                       <span class="c">; line 256 on: the WAIT&#x27;s ninth bit</span>
+    <span class="c">; fall through</span>
+<span class="l">cop_h1_256:</span>
+    DUP SND_HALF * 2 - 256
+    COP_LINE cl_n, cl_n - SND_HALF
+cl_n = cl_n + 1
+    EDUP
+    ret
+    ASSERT $ - cop_h1_256 == (SND_HALF * 2 - 256) * COP_LINE + 1</code></pre></figure>
+<!--/src-->
+      <p>At start-up the list is written once with the Copper stopped, with silence on every line and a WAIT for line 511 at the end, and only then started. CSpect stops if the Copper runs memory that hasn't been written.</p>
+      <p class="kit"><span>In the codekit</span> <code>copper_dac.asm</code> (<code>cdac_init</code>, <code>cdac_h0</code>, <code>cdac_h1</code>), without the band. Its test plays a 440 Hz saw on the left and a 660 Hz square on the right.</p>
+      </article>
+
+      <article class="trick" id="mo-dma">
+      <h2>The DMA plays the centre, at a rate it measures</h2>
+      <p class="step"><span>Wanted</span> A third bus, for the bass and drums in the middle, at the same rate as the Copper's two.</p>
+      <p class="step"><span>The obvious way</span> More Copper MOVEs. A third MOVE a line takes the list to 1,244 instructions, over the Copper's 1,024. And a DMA left to play at the rate the core's maths says turns out to be too slow in an emulator.</p>
+      <p class="step"><span>What we did</span> Port <code>$DF</code> writes DACs A and D together, and the FPGA adds A to B and D to C. The zxnDMA plays the centre bus there in burst mode, so the CPU keeps running between bytes. Its rate is 875 kHz divided by its prescaler, and 875 kHz is the 28 MHz clock divided by 32, so prescaler 57 sends a byte every 57 &times; 32 = 1,824 T: <b>exactly one 128K line</b>.</p>
+<!--src src/mixcode.asm dma_setup dma_restart-->
+<figure class="code"><figcaption><code>src/mixcode.asm</code> <span>dma_setup, dma_restart</span> <small>21 lines</small></figcaption><pre><code><span class="l">dma_setup:</span>
+    DB $C3, $C3, $C3, $C3, $C3, $C3     <span class="c">; reset from any state</span>
+    DB %01111101                <span class="c">; WR0: A -&gt; B, port A&#x27;s address and length follow</span>
+    DW bufC0, SND_HALF
+    DB %01010100, %00000010     <span class="c">; WR1: A is memory, counting up; 2-cycle timing</span>
+    DB %01101000, %00100010     <span class="c">; WR2: B is I/O, fixed; 2-cycle timing, prescaler follows</span>
+<span class="l">.rate:</span>
+    DB 57                       <span class="c">; (set by snd_setup)</span>
+    DB %11001101                <span class="c">; WR4: burst; port B&#x27;s address follows</span>
+    DW $00DF                    <span class="c">; DACs A + D</span>
+    DB $82                      <span class="c">; WR5: stop at the end</span>
+DMA_SETUP_LEN EQU $ - dma_setup
+
+<span class="l">dma_restart:</span>
+    DB $83, %01111101           <span class="c">; stop; WR0 with the new address and length</span>
+<span class="l">.addr:</span>
+    DW 0
+<span class="l">.len:</span>
+    DW 0
+    DB $CF, $87                 <span class="c">; load, go</span>
+DMA_RESTART_LEN EQU $ - dma_restart</code></pre></figure>
+<!--/src-->
+      <p>Each interrupt restarts the DMA on its half. Each DMA byte waits for the CPU's instruction to end, so a block drifts a little late; the restart first waits for the last block's last byte. Only the byte counter can say: in this mode the status byte reads "playing" for ever.</p>
+<!--src src/mixcode.asm =dma_go-->
+<figure class="code"><figcaption><code>src/mixcode.asm</code> <span>dma_go</span> <small>25 lines</small></figcaption><pre><code><span class="l">dma_go:</span>
+    ld e, a
+    ld a, (dma_restart.len)     <span class="c">; the half before&#x27;s length (0 at start: no wait)</span>
+    ld d, a
+    ld b, 64
+<span class="l">.poll:</span>
+    ld a, $BB                   <span class="c">; read mask: the byte counter&#x27;s low byte; read it</span>
+    out ($6B), a
+    ld a, %00000010
+    out ($6B), a
+    ld a, $A7
+    out ($6B), a
+    in a, ($6B)
+    cp d
+    jr nc, .ended
+    djnz .poll
+<span class="l">.ended:</span>
+    ld (dma_restart.addr), hl
+    ld a, e
+    ld (dma_restart.len), a
+    ld hl, dma_restart
+    ld bc, DMA_RESTART_LEN &lt;&lt; 8 | $6B
+    otir
+    ei
+    ret</code></pre></figure>
+<!--/src-->
+      <p>Then CSpect. Its DMA played <b>0.925 bytes a line</b> at 57 (CSpect 3.3.1, measured on 24 November 2026; version 4 is about 5% slow), so each block was still playing when the next restart came, and the last 8% of every centre half was cut off, 100 times a second. So the engine now times the DMA at start-up. It plays 255 silent bytes from the start of line 10 and reads the byte counter as line 210 starts: <i>c</i> bytes in 200 lines. The prescaler becomes rate &times; <i>c</i> / 200, <b>rounded down</b>, so the DMA is never slower than the lines and at most one step faster: a fast block just ends early and waits for its restart, and a slow one would fall further behind each half until a byte was cut. A count of 199 is the lines' own rate (the first byte waits a period), and the rate never goes up. JNEXT keeps 57, and so, by the core's maths, should a real Next; CSpect 4 comes down to 54 or 55.</p>
+<!--src src/mixcode.asm =snd_dma_cal-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>snd_dma_cal</span> <small>70 lines</small></figcaption><pre><code><span class="l">snd_dma_cal:</span>
+    ld hl, bufC0
+    ld (dma_restart.addr), hl
+    ld hl, 255
+    ld (dma_restart.len), hl
+    ld hl, 10
+    call .at
+    ld hl, dma_restart
+    ld bc, DMA_RESTART_LEN &lt;&lt; 8 | $6B
+    otir
+    ld hl, 210
+    call .at
+    ld a, $BB                   <span class="c">; read mask: the byte counter&#x27;s low byte; read it</span>
+    out ($6B), a
+    ld a, %00000010
+    out ($6B), a
+    ld a, $A7
+    out ($6B), a
+    in a, ($6B)
+    cp 199                      <span class="c">; one short of the lines: the first byte waited a period, at</span>
+    jr nz, .count               <span class="c">; the lines&#x27; own rate (taken as 200: a step fast plays the</span>
+    inc a                       <span class="c">; centre ~2% sharp)</span>
+<span class="l">.count:</span>
+    ld e, a
+    ld a, (dma_setup.rate)
+    ld d, a
+    mul d, e                    <span class="c">; DE = rate x c</span>
+    ex de, hl
+    ld de, 200
+    ld b, -1
+<span class="l">.div:</span>
+    inc b
+    or a
+    sbc hl, de
+    jr nc, .div                 <span class="c">; B = rate x c / 200, rounded down</span>
+    ld hl, dma_setup.rate
+    ld a, b
+    cp 40
+    jr c, .keep                 <span class="c">; a third slower or more: not a reading to trust</span>
+    cp (hl)
+    jr nc, .keep                <span class="c">; as fast as the lines, or faster: keep the rate</span>
+    ld (hl), a
+<span class="l">.keep:</span>
+    ld a, $83                   <span class="c">; stop, and set the DMA up again at that rate</span>
+    out ($6B), a
+    ld hl, dma_setup
+    ld bc, DMA_SETUP_LEN &lt;&lt; 8 | $6B
+    otir
+    ld hl, 0                    <span class="c">; (dma_go: no block before the first to wait for)</span>
+    ld (dma_restart.len), hl
+    ret
+<span class="l">.at:</span>                            <span class="c">; wait for line HL (9 bits) to begin: on the one before, then it</span>
+    push hl
+    dec hl
+    call .on
+    pop hl
+<span class="l">.on:</span>
+    push hl
+<span class="l">.w:</span>
+    call snd_count_lines.read   <span class="c">; DE = the line now</span>
+    pop hl
+    push hl
+    ld a, l
+    cp e
+    jr nz, .w
+    ld a, h
+    cp d
+    jr nz, .w
+    pop hl
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>dma_dac.asm</code> (<code>dma_dac_init</code>, <code>dma_dac_cal</code>, <code>dma_dac_go</code>). Its test plays a 330 Hz saw in the middle and shows the prescaler before and after timing.</p>
+      </article>
+
+      <article class="trick" id="mo-mixer">
+      <h2>The mixer: eight voices in Z80N</h2>
+      <p class="step"><span>Wanted</span> Eight sampled voices, each at its own pitch and volume, on any of the three buses, in well under half the CPU.</p>
+      <p class="step"><span>The obvious way</span> A loop over the samples that, for each one, walks the eight voices: fetch the voice's byte, multiply it by its volume, add it in, move its position on. The Z80N's <code>MUL</code> is quick, but each voice's position, pitch and volume are loaded and stored again 311 times a frame, and that bookkeeping costs more than the mixing itself.</p>
+      <p class="step"><span>What we did</span> Turn it inside out: mix a whole half, <b>one voice at a time</b>, through loops unrolled for 156 samples.</p>
+      <ul>
+        <li>A mix starts by setting the three buses to <code>$80</code>, silence, two bytes at a <code>PUSH</code>.</li>
+        <li>The volume is a table: 32 tables of 256 bytes in an 8K page, mapped into slot 3. With B the volume's table and C the sample byte, scaling is one <code>LD A, (BC)</code>. Volume 31 is &plusmn;64, so two full voices fit a bus; the song's script refuses a mix that would overflow one.</li>
+        <li>At its own pitch (a step of exactly 1.0) a voice reads its sample with <code>POP</code>, two bytes at a time, SP pointed into the sample: <b>34 T a sample</b>. The drums, the stabs at every pitch the song uses, the pads and the shouts all play this way.</li>
+        <li>Below its own pitch the position's fraction lives in A', and the step's fraction is added each sample: 64 T. Above it (steps up to 2.0), a byte more each time: 70 T.</li>
+        <li>Each loop is entered part-way, at its end minus the count times its size, for a half of 156 or 155 lines. An odd count starts the <code>POP</code> loop a byte early and skips the first byte.</li>
+        <li>A voice's sample page and the next go into slots 0-1, since a half can cross a page. Each sample is padded past its end: silence, or its loop again, so reading past the end before noticing is harmless.</li>
+      </ul>
+<!--src src/mixcode.asm mix_half mix_voice-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>mix_half, mix_voice</span> <small>173 lines</small></figcaption><pre><code><span class="c">; Mix every voice for one half. In: B = the centre buffer&#x27;s high byte, HL = the half&#x27;s entry</span>
+<span class="c">; points (mix_unit, mix_p0, mix_p1) and mix_voice.odd&#x27;s opcode. Clobbers all.</span>
+<span class="l">mix_half:</span>
+    ld a, b
+    ld (mh_centre), a
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    inc hl
+    ld (mix_voice.ujp + 1), de
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    inc hl
+    ld (mix_voice.p0 + 1), de
+    ld e, (hl)
+    inc hl
+    ld d, (hl)
+    inc hl
+    ld (mix_voice.p1 + 1), de
+    ld a, (hl)
+    ld (mix_voice.odd), a
+    ld (.sp + 1), sp            <span class="c">; the three buses to silence, 156 bytes each, two at a push</span>
+    ld h, b                     <span class="c">; (an interrupt here writes under SP: bytes still to clear, or</span>
+                                <span class="c">; the unused tail of the page below: main.asm)</span>
+    ld l, SND_HALF
+    ld sp, hl
+    ld hl, $8080
+    DUP SND_HALF / 2
+    push hl
+    EDUP
+    ld sp, bufL + SND_HALF
+    DUP SND_HALF / 2
+    push hl
+    EDUP
+    ld sp, bufR + SND_HALF
+    DUP SND_HALF / 2
+    push hl
+    EDUP
+<span class="l">.sp:</span>
+    ld sp, 0
+    ld iy, voices
+    ld b, MIX_VOICES
+<span class="l">.voice:</span>
+    push bc
+    ld a, (iy + V_ON)
+    or a
+    call nz, mix_voice
+    ld de, V_SIZE
+    add iy, de
+    pop bc
+    djnz .voice
+    ret
+
+<span class="c">; Mix voice IY into its bus for the half, move it on, and stop or loop it at its end.</span>
+<span class="c">; Clobbers AF, AF&#x27;, BC, DE, HL, IX.</span>
+<span class="l">mix_voice:</span>
+    ld a, (iy + V_POS + 2)      <span class="c">; page = position &gt;&gt; 13; its next page too, as a half may cross</span>
+    add a, a
+    add a, a
+    add a, a
+    ld e, a
+    ld a, (iy + V_POS + 1)
+    rlca
+    rlca
+    rlca
+    and 7
+    or e
+    add a, SAMPLE_PAGE0
+    nextreg $50, a
+    inc a
+    nextreg $51, a
+    ld a, (iy + V_POS + 1)
+    and $1F
+    ld d, a
+    ld e, (iy + V_POS)          <span class="c">; DE = where in slots 0-1</span>
+    push de
+    ld a, (iy + V_BUS)
+    or a
+    ld a, (mh_centre)
+    jr z, .bus
+    ld a, (iy + V_BUS)
+    add a, high bufL - 1        <span class="c">; 1 = bufL, 2 = bufR</span>
+<span class="l">.bus:</span>
+    ld h, a
+    ld l, 0
+    ld a, (iy + V_VOL)
+    add a, $60                  <span class="c">; the volume&#x27;s table in slot 3</span>
+    ld b, a
+    ld a, (iy + V_STEP)
+    ld ixh, a                   <span class="c">; the step&#x27;s fraction, for mix_p0 and mix_p1</span>
+    ex af, af&#x27;
+    ld a, (iy + V_FRAC)         <span class="c">; A&#x27; = the position&#x27;s fraction</span>
+    ex af, af&#x27;
+    ld a, (iy + V_STEP + 1)
+    or a
+    jr z, .p0
+    ld a, ixh
+    or a
+    jr nz, .p1
+<span class="l">.unit:</span>
+    di                          <span class="c">; mix_unit reads the samples with POP: an interrupt in it</span>
+    ld (.sp + 1), sp            <span class="c">; must find the two bytes under SP in DE (ctc_irq puts</span>
+    ex de, hl                   <span class="c">; them back), so DE starts as the word under the first</span>
+<span class="l">.odd:</span>
+    nop                         <span class="c">; (dec hl for an odd count: mu_odd uses the pair&#x27;s second byte)</span>
+    ld sp, hl
+    ld a, d                     <span class="c">; the bus&#x27;s high byte (its low byte is 0)</span>
+    dec hl
+    ld d, (hl)
+    dec hl
+    ld e, (hl)
+    ld h, a
+    ld l, 0
+    ei
+<span class="l">.ujp:</span>
+    jp 0                        <span class="c">; mix_unit&#x27;s entry for this half; it jumps back to .unit_back</span>
+<span class="l">.unit_back:</span>
+    di                          <span class="c">; DE stops being the bytes under SP here</span>
+    ld hl, 0
+    add hl, sp
+    ex de, hl                   <span class="c">; DE = past the bytes read</span>
+<span class="l">.sp:</span>
+    ld sp, 0
+    ei
+    jr .moved
+<span class="l">.p0:</span>
+    call 0                      <span class="c">; mix_p0&#x27;s (steps below 1)</span>
+    jr .frac
+<span class="l">.p1:</span>
+    call 0                      <span class="c">; mix_p1&#x27;s (steps from 1 to 2)</span>
+<span class="l">.frac:</span>
+    ex af, af&#x27;
+    ld (iy + V_FRAC), a
+<span class="l">.moved:</span>
+    pop hl                      <span class="c">; the position moves on by the bytes read</span>
+    ex de, hl
+    or a
+    sbc hl, de
+    ld a, (iy + V_POS)
+    add a, l
+    ld (iy + V_POS), a
+    ld a, (iy + V_POS + 1)
+    adc a, h
+    ld (iy + V_POS + 1), a
+    ld a, (iy + V_POS + 2)
+    adc a, 0
+    ld (iy + V_POS + 2), a
+<span class="l">.check:</span>
+    ld a, (iy + V_POS)          <span class="c">; carry: still before the end</span>
+    sub (iy + V_END)
+    ld a, (iy + V_POS + 1)
+    sbc a, (iy + V_END + 1)
+    ld a, (iy + V_POS + 2)
+    sbc a, (iy + V_END + 2)
+    ret c
+    ld a, (iy + V_LOOP)
+    or (iy + V_LOOP + 1)
+    or (iy + V_LOOP + 2)
+    jr z, .stop
+    ld a, (iy + V_POS)          <span class="c">; back by the loop&#x27;s length (the sample&#x27;s padding repeats the</span>
+    sub (iy + V_LOOP)           <span class="c">; loop, so what was read past the end was right)</span>
+    ld (iy + V_POS), a
+    ld a, (iy + V_POS + 1)
+    sbc a, (iy + V_LOOP + 1)
+    ld (iy + V_POS + 1), a
+    ld a, (iy + V_POS + 2)
+    sbc a, (iy + V_LOOP + 2)
+    ld (iy + V_POS + 2), a
+    jr .check
+<span class="l">.stop:</span>
+    ld (iy + V_ON), 0
+    ret</code></pre></figure>
+<!--/src-->
+      <p>And the inner loops. <code>POP</code> into SP is the fastest read the Z80 has, but it has a price: while SP points into a sample, an interrupt would push its return address over the two bytes just read, and spoil the sample for its next play. So either keep interrupts off there, or (as the engine does, to let the CTC in) have every handler put those two bytes back.</p>
+<!--src src/mixcode.asm mix_unit mix_p0 mix_p1-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>mix_unit, mix_p0, mix_p1</span> <small>61 lines</small></figcaption><pre><code><span class="c">; The inner loops, unrolled: enter at end - n * size for n samples. B = the volume table&#x27;s</span>
+<span class="c">; page, HL = the buffer (L counts up), C is scratch.</span>
+<span class="l">mix_unit:</span>                       <span class="c">; one sample byte per output sample, two at a POP from SP:</span>
+    DUP SND_HALF / 2            <span class="c">; 34 T a sample. Clobbers DE.</span>
+    pop de
+    ld c, e
+    ld a, (bc)
+    add a, (hl)
+    ld (hl), a
+    inc l
+    ld c, d
+    ld a, (bc)
+    add a, (hl)
+    ld (hl), a
+    inc l
+    EDUP
+<span class="l">mix_unit_end:</span>
+    jp mix_voice.unit_back
+    ASSERT mix_unit_end - mix_unit == SND_HALF / 2 * UNIT_PAIR
+<span class="l">mu_odd:</span>                         <span class="c">; an odd count: SP is a byte early, so the first sample is D</span>
+    pop de
+<span class="l">.to:</span>
+    jp 0                        <span class="c">; (snd_setup: the second half of the first pair)</span>
+
+<span class="c">; DE = sample bytes in mix_p0 and mix_p1.</span>
+<span class="l">mix_p0:</span>                         <span class="c">; A&#x27; = fraction, IXH = step (below 1): 64 T a sample</span>
+    DUP SND_HALF
+    ld a, (de)
+    ld c, a
+    ld a, (bc)
+    add a, (hl)
+    ld (hl), a
+    inc l
+    ex af, af&#x27;
+    add a, ixh
+    jr nc, $ + 3
+    inc de
+    ex af, af&#x27;
+    EDUP
+<span class="l">mix_p0_end:</span>
+    ret
+    ASSERT mix_p0_end - mix_p0 == SND_HALF * P0_SIZE
+
+<span class="l">mix_p1:</span>                         <span class="c">; the same, a whole byte more a sample: 70 T</span>
+    DUP SND_HALF
+    ld a, (de)
+    inc de
+    ld c, a
+    ld a, (bc)
+    add a, (hl)
+    ld (hl), a
+    inc l
+    ex af, af&#x27;
+    add a, ixh
+    jr nc, $ + 3
+    inc de
+    ex af, af&#x27;
+    EDUP
+<span class="l">mix_p1_end:</span>
+    ret
+    ASSERT mix_p1_end - mix_p1 == SND_HALF * P1_SIZE</code></pre></figure>
+<!--/src-->
+      <p>The engine's code takes pages 60-61, mapped into slots 6-7 only while the interrupt runs. The sound takes <b>27% of the CPU on average, and 39.6% at the busiest bar</b>.</p>
+      <p class="kit"><span>In the codekit</span> <code>mixer.asm</code> (<code>mix_half</code>, and <code>MIX_VOLTABS</code>, which has the assembler make the volume tables). Its test plays one looped saw as an A minor chord, one voice through each loop.</p>
+      </article>
+
+      <article class="trick" id="mo-song">
+      <h2>The song player</h2>
+      <p class="step"><span>Wanted</span> An 80-bar song with five tracks, plus the samples' table, in one 8K page, played once a frame for almost no time.</p>
+      <p class="step"><span>The obvious way</span> A tracker's rows: a row a step, every track's slot written even when it holds nothing. Most slots are empty, and the song would need several pages.</p>
+      <p class="step"><span>What we did</span> Bytes that say only what happens, and how long until the next thing. The order list names each track's pattern for every bar; a pattern is one bar of one track:</p>
+      <ul>
+        <li><code>$00</code>: nothing more this bar. <code>$01</code>-<code>$7F</code>: wait that many frames.</li>
+        <li><code>$80</code>+voice: a note, then its sample, step, volume and bus.</li>
+        <li><code>$88</code>+voice: a new volume, 0 to stop (fades and swells). <code>$90</code>+voice: the voice's last note again. <code>$98</code>+voice: a new step, the sample playing on (a glide or a bend).</li>
+      </ul>
+      <p>Tracks don't own voices, so a track can use any voice it likes. A bar is 96 frames, and the player keeps the song's frame, so the demo knows exactly where in the music it is. The whole song is 6.3K, 121 patterns.</p>
+<!--src src/mixcode.asm seq_tick seq_cmds-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>seq_tick, seq_cmds</span> <small>154 lines</small></figcaption><pre><code><span class="c">; The song (scripts/song.py has the format), with SONG_PAGE in slot 3. Runs once a frame.</span>
+<span class="c">; Clobbers AF, BC, DE, HL, IX, IY.</span>
+<span class="l">seq_tick:</span>
+    ld a, (seq_bframe)
+    or a
+    jr nz, .tracks
+    ld a, (seq_bar)             <span class="c">; a bar starts: each track&#x27;s pattern from the order list</span>
+    cp SONG_BARS
+    jr c, .bar
+    ld hl, $FFFF                <span class="c">; past the end: this frame is the song&#x27;s frame 0 again</span>
+    ld (seq_pos), hl            <span class="c">; (snd_work adds 1)</span>
+    xor a
+    ld (seq_bar), a
+<span class="l">.bar:</span>
+    ld e, a
+    ld d, SONG_TRACKS
+    mul d, e
+    ld hl, song_order
+    add hl, de
+    ld de, seq_trk
+    ld b, SONG_TRACKS
+<span class="l">.load:</span>
+    push bc
+    ld a, (hl)
+    inc hl
+    push hl
+    ld l, a
+    ld h, 0
+    add hl, hl
+    ld bc, song_pats
+    add hl, bc
+    ldi                         <span class="c">; its address</span>
+    ldi
+    xor a                       <span class="c">; no wait</span>
+    ld (de), a
+    inc de
+    pop hl
+    pop bc
+    djnz .load
+<span class="l">.tracks:</span>
+    ld ix, seq_trk
+    ld b, SONG_TRACKS
+<span class="l">.track:</span>
+    push bc
+    ld a, (ix + 2)
+    or a
+    jr z, .read
+    dec (ix + 2)
+    jr .next
+<span class="l">.read:</span>
+    ld l, (ix + 0)
+    ld h, (ix + 1)
+    call seq_cmds
+    ld (ix + 0), l
+    ld (ix + 1), h
+    ld (ix + 2), a
+<span class="l">.next:</span>
+    ld de, 3
+    add ix, de
+    pop bc
+    djnz .track
+    ld a, (seq_bframe)
+    inc a
+    cp BAR_FRAMES
+    jr c, .same
+    ld hl, seq_bar
+    inc (hl)
+    xor a
+<span class="l">.same:</span>
+    ld (seq_bframe), a
+    ret
+
+<span class="c">; Run a track&#x27;s commands from HL up to a wait. Returns A = frames to wait after this one,</span>
+<span class="c">; HL past the wait. Clobbers BC, DE, IY.</span>
+<span class="l">seq_cmds:</span>
+    ld a, (hl)
+    inc hl
+    or a
+    jr z, .end
+    bit 7, a
+    jr nz, .voice
+    dec a                       <span class="c">; this frame was the first of the wait</span>
+    ret
+<span class="l">.end:</span>
+    dec a                       <span class="c">; nothing more this bar</span>
+    ret
+<span class="l">.voice:</span>
+    ld c, a
+    and NVOICES - 1
+    ld e, a
+    ld d, V_SIZE
+    mul d, e
+    ld iy, voices
+    add iy, de
+    bit 4, c
+    jr nz, .four
+    bit 3, c
+    jr nz, .vol
+    ld a, (hl)                  <span class="c">; a note: sample, step, volume, bus</span>
+    inc hl
+    ld (iy + V_SMP), a
+    call .start
+    ld a, (hl)
+    inc hl
+    ld (iy + V_STEP), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_STEP + 1), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_VOL), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_BUS), a
+    jr seq_cmds
+<span class="l">.four:</span>
+    bit 3, c
+    jr z, .again
+    ld a, (hl)                  <span class="c">; $98 + voice: its step (a glide, a bend), the sample playing on</span>
+    inc hl
+    ld (iy + V_STEP), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_STEP + 1), a
+    jr seq_cmds
+<span class="l">.again:</span>
+    ld a, (iy + V_SMP)          <span class="c">; the voice&#x27;s last note again</span>
+    call .start
+    jr seq_cmds
+<span class="l">.vol:</span>
+    ld a, (hl)                  <span class="c">; a volume, 0 = stop</span>
+    inc hl
+    ld (iy + V_VOL), a
+    or a
+    jr nz, seq_cmds
+    ld (iy + V_ON), 0
+    jr seq_cmds
+<span class="l">.start:</span>                         <span class="c">; sample A&#x27;s start, end and loop into voice IY; it plays</span>
+    push hl
+    ld e, a
+    ld d, 9
+    mul d, e
+    ld hl, song_samples
+    add hl, de
+    push iy
+    pop de
+    inc de
+    inc de                      <span class="c">; DE = V_POS</span>
+    ld bc, 9
+    ldir
+    pop hl
+    ld (iy + V_FRAC), 0
+    ld (iy + V_ON), 1
+    ret</code></pre></figure>
+<!--/src-->
+      <p>The script that writes the song also plays it through a model of this player and the mixer, the same tables, steps and half-frame boundaries, and so knows every byte the Next should send to its DACs. That is what the emulator's output is checked against.</p>
+      <p class="kit"><span>In the codekit</span> <code>song_player.asm</code> (<code>song_init</code>, <code>song_tick</code>). Its test plays a two-bar loop of arpeggio, bass and hats through the codekit's whole engine.</p>
+      </article>
+
+      <article class="trick" id="mo-layer2">
+      <h2>Layer 2 at 320&times;256, and a palette you can trust</h2>
+      <p class="step"><span>Wanted</span> Full-screen pictures painted by a script on a PC, loaded straight into Layer 2's pages by the <code>.nex</code>, with no palette to manage.</p>
+      <p class="step"><span>The obvious way</span> Take the palette as you find it, and the 256&times;192 mode most examples use. Whatever ran before may have left the palette changed, and 256&times;192 leaves a border all round.</p>
+      <p class="step"><span>What we did</span> Set the Layer 2 and sprite palettes to the identity ourselves, so a pixel byte is its own RRRGGGBB colour, and use the 320&times;256 mode (core 3.0.6 on). Its memory is column-major: 8K page <code>18 + x / 32</code> holds 32 whole columns, and the byte for (x, y) is at <code>(x &amp; 31) &lt;&lt; 8 + y</code>. So <code>INC L</code> moves down a pixel and <code>INC H</code> moves right, which the oscilloscope below uses. The clip window's X values count 2 pixels each in this mode.</p>
+<!--src src/layer2.asm palette_init l2_init-->
+<figure class="code"><figcaption><code>src/layer2.asm</code> <span>palette_init, l2_init</span> <small>28 lines</small></figcaption><pre><code><span class="c">; Set the Layer 2 and sprite palettes to identity, so a pixel byte is its RRRGGGBB colour.</span>
+<span class="l">palette_init:</span>
+    ld b, %00010000             <span class="c">; edit Layer 2 first palette</span>
+    call .identity
+    ld b, %00100000             <span class="c">; edit sprites first palette</span>
+<span class="l">.identity:</span>
+    ld a, b
+    nextreg $43, a
+    nextreg $40, 0
+    xor a
+<span class="l">.loop:</span>
+    nextreg $41, a
+    inc a
+    jr nz, .loop
+    ret
+
+<span class="l">l2_init:</span>
+    nextreg $12, L2_BANK
+    nextreg $70, %00010000      <span class="c">; 320x256, palette offset 0</span>
+    nextreg $1C, %00000001      <span class="c">; reset the Layer 2 clip index</span>
+    nextreg $18, 0              <span class="c">; X1 (X values are doubled in 320 mode)</span>
+    nextreg $18, 159            <span class="c">; X2 = 319</span>
+    nextreg $18, 0              <span class="c">; Y1</span>
+    nextreg $18, 255            <span class="c">; Y2</span>
+    ld bc, $123B
+    ld a, %00000010             <span class="c">; visible, no ROM-area paging</span>
+    out (c), a
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>layer2_320.asm</code>. Its test fills the screen with all 256 colours.</p>
+      </article>
+
+      <article class="trick" id="mo-band">
+      <h2>Copper bars from the sound's own list</h2>
+      <p class="step"><span>Wanted</span> Copper bars and a sky behind the logo, and a wobble on the plasma, every frame, while the Copper plays the sound.</p>
+      <p class="step"><span>The obvious way</span> A second Copper list, or a line interrupt on every line. There is one Copper with one list of 1,024 instructions, and the sound uses 933 of them. A line interrupt on every line would cost hundreds of interrupts a frame, with their jitter on show.</p>
+      <p class="step"><span>What we did</span> On 89 lines, Layer 2 rows 32 to 120, the sound's Copper writer adds one more MOVE, of a register and values the demo picks: <code>band_reg</code> and <code>band_vals</code> (the <code>IF</code> in <code>COP_LINE</code> above). Nextreg <code>$4A</code> is the fallback colour, seen wherever Layer 2 is see-through (the ULA is off), so a value a line paints the sky and five bars. Nextreg <code>$16</code> is Layer 2's X scroll, so a sine a line bends the picture. 933 + 89 + the final WAIT = 1,023 instructions.</p>
+<!--src src/demo.asm band_bars band_wobble-->
+<figure class="code long"><figcaption><code>src/demo.asm</code> <span>band_bars, band_wobble</span> <small>85 lines</small></figcaption><pre><code><span class="c">; The fallback colour each line: a sky with five copper bars, through the frame&#x27;s LUT.</span>
+<span class="c">; Clobbers AF, BC, DE, HL.</span>
+<span class="l">band_bars:</span>
+    ld a, $4A
+    ld (band_reg_next), a
+    ld hl, SKY
+    ld de, band_raw
+    ld bc, BAND_N
+    ldir
+    ld a, (dpos)
+    add a, a
+    ld c, a                     <span class="c">; C = the first bar&#x27;s phase</span>
+    ld hl, BAR_RAMP
+    ld b, 5
+<span class="l">.bar:</span>
+    push bc
+    push hl
+    ld h, high BAR_Y
+    ld l, c
+    ld a, (hl)
+    ld de, band_raw
+    add de, a
+    pop hl
+    push hl
+    ld bc, 15
+    ldir
+    pop hl
+    ld a, l
+    add a, 16
+    ld l, a
+    pop bc
+    ld a, c
+    add a, 26
+    ld c, a
+    djnz .bar
+    ld a, (pal_level)
+    add a, high LUT0
+    ld d, a
+    ld hl, band_raw
+    ld b, BAND_N
+<span class="l">.lut:</span>
+    ld e, (hl)
+    ld a, (de)
+    inc h                       <span class="c">; band_next is the next page</span>
+    ld (hl), a
+    dec h
+    inc l
+    djnz .lut
+    xor a                       <span class="c">; the last line black whatever the LUT: it stays on below</span>
+    ld (band_next + BAND_N - 1), a  <span class="c">; the band and over the top rows (a flash made them olive)</span>
+    ret
+
+<span class="c">; Layer 2&#x27;s X scroll each line: a sine, tapered at the band&#x27;s ends. Clobbers AF, BC, DE, HL.</span>
+<span class="l">band_wobble:</span>
+    ld a, $16
+    ld (band_reg_next), a
+    ld a, (dpos)
+    ld d, a
+    ld e, 3
+    mul d, e
+    ld c, e                     <span class="c">; C = phase</span>
+    ld hl, band_next
+    ld b, BAND_N
+<span class="l">.line:</span>
+    ld a, l
+    add a, a
+    add a, a
+    add a, c
+    ld e, a
+    ld d, high WOBU
+    ld a, (de)
+    ld e, l
+    ld d, high ENV
+    push af
+    ld a, (de)
+    ld e, a
+    pop af
+    ld d, a
+    mul d, e
+    ld e, (iy + P_WOB)
+    mul d, e
+    ld (hl), d
+    inc l
+    djnz .line
+    ret</code></pre></figure>
+<!--/src-->
+      <p>The demo works out the next frame's band, then <code>band_put</code> copies it into the mixer's table just after line 0's interrupt, and line 156's interrupt writes it into the list. The bars run through the same brightness table as the palette, so they fade and flash with the picture.</p>
+<!--src src/demo.asm band_put-->
+<figure class="code"><figcaption><code>src/demo.asm</code> <span>band_put</span> <small>10 lines</small></figcaption><pre><code><span class="c">; The next frame&#x27;s band into the mixer&#x27;s: line 156&#x27;s interrupt writes it into the Copper list.</span>
+<span class="c">; Clobbers AF, BC, DE, HL.</span>
+<span class="l">band_put:</span>
+    ld hl, band_next
+    ld de, band_vals
+    ld bc, BAND_N
+    ldir
+    ld a, (band_reg_next)
+    ld (band_reg), a
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>copper_band.asm</code>, a stand-alone Copper list that writes one nextreg a line. Its test bounces three bars through the fallback colour.</p>
+      </article>
+
+      <article class="trick" id="mo-pictures">
+      <h2>Pictures that never move</h2>
+      <p class="step"><span>Wanted</span> A plasma and a tunnel at the full frame rate, with 48 bobs and the scroller on top, while the sound takes a quarter to two fifths of the CPU.</p>
+      <p class="step"><span>The obvious way</span> Draw each frame. A 320&times;256 screen is 80K: even copying it with <code>LDIR</code> takes about 1.7 million T, three frames. The DMA, the fast way to fill memory, is busy playing the centre bus.</p>
+      <p class="step"><span>What we did</span> Keep three whole screens in memory and never redraw them. Nextreg <code>$12</code> picks which one Layer 2 shows; it changes at the next pixel, so each cut happens under a white flash. The plasma and the tunnel are pictures of palette numbers, and only the palette moves: every frame, 256 colours go to the palette through one of 17 brightness tables, so a fade, a beat flash and a cut flash are one number. The plasma turns a 256-colour loop, stored twice so any start has 256 in a row; the tunnel steps through 64 palettes. The upload runs below the picture's last row, after the scope, so no strip of the picture shows the old palette.</p>
+<!--src src/demo.asm show pal_pick-->
+<figure class="code long"><figcaption><code>src/demo.asm</code> <span>show, pal_pick</span> <small>86 lines</small></figcaption><pre><code><span class="c">; Show what think worked out: the screen, layer order, Layer 2 palette (through a brightness</span>
+<span class="c">; LUT) and every sprite. Run below the picture&#x27;s last row. Clobbers AF, BC, DE, HL; maps slots 3 and 7.</span>
+<span class="l">show:</span>
+    ld a, (show_screen)
+    nextreg $12, a
+    ld a, (show_order)
+    nextreg $15, a
+    ld a, (pal_page)
+    nextreg $53, a
+    nextreg $57, DATA_PAGE
+    nextreg $43, %00010000      <span class="c">; edit Layer 2&#x27;s first palette</span>
+    nextreg $40, 0
+    ld hl, (pal_src)
+    ld a, (pal_level)
+    add a, high LUT0
+    ld d, a
+    ld b, 0
+<span class="l">.pal:</span>
+    ld e, (hl)
+    inc hl
+    ld a, (de)
+    nextreg $41, a
+    djnz .pal
+    ld bc, $303B                <span class="c">; sprite 0 on</span>
+    xor a
+    out (c), a
+    ld hl, spr_buf
+    ld bc, $0057
+    otir
+    otir
+    ld b, NSPRITES * 5 - 512
+    otir
+    ret
+
+<span class="c">; The palette for part IY: pal_page and pal_src. Clobbers AF, BC, DE, HL.</span>
+<span class="l">pal_pick:</span>
+    ld a, (iy + P_PAL)
+    cp PAL_PL
+    jr z, .plasma
+    jr nc, .tunnel
+    ld a, PALS_PAGE
+    ld hl, PAL_IDENT
+    jr .set
+<span class="l">.plasma:</span>                        <span class="c">; a 256-colour loop, turned on P_SPEED a frame</span>
+    ld a, (dpos)
+    ld d, a
+    ld e, (iy + P_SPEED)
+    mul d, e
+    ld a, (iy + P_PARAM)
+    add a, a
+    add a, high PAL_PLASMA
+    ld h, a
+    ld l, e
+    ld a, PALS_PAGE
+    jr .set
+<span class="l">.tunnel:</span>                        <span class="c">; one of 64: turn * 8 + depth</span>
+    ld hl, (dpos)
+    ld b, (iy + P_PARAM)
+    call shr_hl
+    ld a, l
+    and 7
+    add a, a
+    add a, a
+    add a, a
+    ld c, a
+    ld hl, (dpos)
+    ld b, (iy + P_SPEED)
+    call shr_hl
+    ld a, l
+    and 7
+    or c
+    ld c, a
+    and 31
+    add a, $60
+    ld h, a
+    ld l, 0
+    ld a, c
+    rlca
+    rlca
+    rlca
+    and 1
+    add a, TUNPAL_PAGE
+<span class="l">.set:</span>
+    ld (pal_page), a
+    ld (pal_src), hl
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>palette_fade.asm</code> (<code>pal_upload</code>, and <code>lut_make</code>, which makes a brightness table on the Next). Its test turns a rainbow through a still picture and fades it from black to white and back.</p>
+      </article>
+
+      <article class="trick" id="mo-scope">
+      <h2>An oscilloscope of the bytes being played</h2>
+      <p class="step"><span>Wanted</span> A scope that shows the sound you hear, not a fake.</p>
+      <p class="step"><span>The obvious way</span> Lines from sample to sample. They cost four times as much as dots, and dropped frames.</p>
+      <p class="step"><span>What we did</span> Just after line 156's interrupt has filled them, read the mixer's own buffers, left plus centre and right plus centre, which is what each ear hears a few milliseconds later. Draw a dot 2 pixels tall per sample, 156 a side. Each column's last row is kept in a table, so wiping last frame's scope is two bytes a dot, not a clear of the whole area. Column-major memory makes each step to the next sample one <code>INC D</code>. Both scopes take about 45,000 T.</p>
+<!--src src/demo.asm scope scope_side-->
+<figure class="code long"><figcaption><code>src/demo.asm</code> <span>scope, scope_side</span> <small>114 lines</small></figcaption><pre><code><span class="c">; Draw (or, with the scope off, wipe) the two scopes on the logo screen from the buffers the</span>
+<span class="c">; mixer has just filled: left = bufL + bufC0, right = bufR + bufC0, what each ear hears.</span>
+<span class="c">; Clobbers all but IY; maps slot 6.</span>
+<span class="l">scope:</span>
+    ld a, (want_scope)
+    or a
+    jr nz, .on
+    ld a, (sc_dirty)
+    or a
+    jp z, wait_scope
+    xor a
+    ld (sc_dirty), a
+    ld a, TRANSPARENT           <span class="c">; one pass in see-through ink wipes the last one</span>
+    ld (sc_ink_l), a
+    ld (sc_ink_r), a
+    jr .draw
+<span class="l">.on:</span>
+    ld (sc_dirty), a
+    ld a, SCOPE_INK_L
+    ld (sc_ink_l), a
+    ld a, SCOPE_INK_R
+    ld (sc_ink_r), a
+<span class="l">.draw:</span>
+    ld a, (sc_ink_l)
+    ld (ss_ink), a
+    ld b, high bufL
+    ld c, high sc_rows
+    ld hl, SCOPE_X0
+    call scope_side
+    ld a, (sc_ink_r)
+    ld (ss_ink), a
+    ld b, high bufR
+    ld c, (high sc_rows) + 1
+    ld hl, SCOPE_X1
+    <span class="c">; fall through</span>
+
+<span class="c">; One scope: B = its bus&#x27;s page, C = its page of last rows, HL = its first column,</span>
+<span class="c">; (ss_ink) = colour. Each sample is a dot 2 pixels tall: wipe last frame&#x27;s, draw this one&#x27;s.</span>
+<span class="c">; (Lines from sample to sample cost 4 times as much and dropped frames.) Self-modifying.</span>
+<span class="c">; Clobbers all but IY; maps slot 6.</span>
+<span class="l">scope_side:</span>
+    ld a, b
+    ld (.bus + 1), a
+    ld a, c
+    ld (.old + 1), a
+    ld (.new + 1), a
+    ld a, l                     <span class="c">; the column&#x27;s page and address</span>
+    and 31
+    add a, $C0
+    ld d, a                     <span class="c">; D = column (high byte in slot 6)</span>
+    ld a, l
+    rlca
+    rlca
+    rlca
+    and 7
+    bit 0, h
+    jr z, .low
+    add a, 8
+<span class="l">.low:</span>
+    add a, L2_PAGE0
+    ld (ss_page), a
+    nextreg $56, a
+    ld a, (ss_ink)
+    ld b, a                     <span class="c">; B = ink</span>
+    ld c, 0                     <span class="c">; C = sample</span>
+<span class="l">.col:</span>
+<span class="l">.old:</span>
+    ld h, 0                     <span class="c">; (the last rows&#x27; page)</span>
+    ld l, c
+    ld l, (hl)
+    ld h, d
+    ld (hl), TRANSPARENT
+    inc l
+    ld (hl), TRANSPARENT
+<span class="l">.bus:</span>
+    ld h, 0                     <span class="c">; (the bus&#x27;s page): row = (bus + centre) / 4, clipped</span>
+    ld l, c
+    ld a, (hl)
+    ld h, high bufC0
+    add a, (hl)
+    rra                         <span class="c">; (bus + centre) / 2: 128 is silence</span>
+    srl a                       <span class="c">; / 4: 64 is silence</span>
+    cp 32
+    jr nc, .top
+    ld a, 32
+<span class="l">.top:</span>
+    cp 95
+    jr c, .bottom
+    ld a, 94
+<span class="l">.bottom:</span>
+    add a, SCOPE_MID - 64
+<span class="l">.new:</span>
+    ld h, 0                     <span class="c">; (the last rows&#x27; page)</span>
+    ld l, c
+    ld (hl), a
+    ld h, d
+    ld l, a
+    ld (hl), b
+    inc l
+    ld (hl), b
+    inc c                       <span class="c">; next sample and column</span>
+    ld a, c
+    cp SND_HALF
+    ret z
+    inc d
+    ld a, d
+    cp $E0
+    jr nz, .col
+    ld a, (ss_page)
+    inc a
+    ld (ss_page), a
+    nextreg $56, a
+    ld d, $C0
+    jr .col</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>scope.asm</code> (<code>scope_init</code>, <code>scope_draw</code>). Its test draws a green scope of the left ear and an amber one of the right, over the codekit's engine playing its two-bar loop.</p>
+      </article>
+
+      <article class="trick" id="mo-credit">
+      <h2>How it was made</h2>
+      <p>Eight Voices was designed and directed by its maker: what it should do, which trade-offs to take, and every judgement by ear and eye. The code, the scripts, the codekit and this write-up were written and tested by Claude, an AI coding agent made by Anthropic, working under that direction: it ran the builds, the emulator checks and the byte-for-byte comparisons above. The demo was tested in JNEXT and heard in CSpect, and the codekit's tests were run and their sound checked in JNEXT; none of it has yet run on a real Next.</p>
+      </article>
+    </div>
+    <aside class="card numbers">
+      <h3>The codekit</h3>
+      <dl><dt>Download</dt><dd><a href="../../files/sounds-lab-codekit.zip" download>sounds-lab-codekit.zip</a></dd><dt>Licence</dt><dd>MIT: use it, change it, share it, keep the notice</dd><dt>Builds with</dt><dd>sjasmplus (tested with 1.24), to a .nex for core 3.0.6 on</dd><dt>copper_dac.asm</dt><dd>the Copper plays the left and right</dd><dt>dma_dac.asm</dt><dd>the DMA plays the centre, rate measured</dd><dt>mixer.asm</dt><dd>eight voices into three buses</dd><dt>song_player.asm</dt><dd>the song, once a frame</dd><dt>scope.asm</dt><dd>an oscilloscope of the buffers</dd><dt>im2_line.asm</dt><dd>hardware IM 2, line interrupts, the RETI trick</dd><dt>linecount.asm</dt><dd>lines a frame, the DMA prescaler for a byte a line</dd><dt>layer2_320.asm</dt><dd>320&times;256 Layer 2, identity palette</dd><dt>copper_band.asm</dt><dd>a nextreg written on every line of a band</dd><dt>palette_fade.asm</dt><dd>palette upload through a brightness table</dd><dt>The PDF</dt><dd><a href="../../files/eight-voices-making-of.pdf">eight-voices-making-of.pdf</a></dd></dl>
     </aside>
   </div>
 </section>
@@ -185,7 +1421,7 @@
       <p class="eyebrow">Download</p>
       <h2>Load it yourself</h2>
       <p>For any ZX Spectrum Next with 1MB. The music starts as soon as it loads, and loops until you reset.</p>
-      <p class="meta"><code>sounds-lab.nex</code>, <!--v-->13 November 2026, 576 KB<!--/v--></p>
+      <p class="meta"><code>sounds-lab.nex</code>, <!--v-->26 November 2026, 576 KB<!--/v--></p>
       <div class="actions"><a class="btn" href="../../files/sounds-lab.nex" download>Download sounds-lab.nex</a></div>
     </div>
     <ol class="steps">
@@ -207,7 +1443,7 @@
   <img src="../../icon.png" width="24" height="24" alt="">
   <div>
     <p>Next Sound Lab is a set of sound experiments for the ZX Spectrum Next, written in Z80N assembly. Made in the UK, by the maker of <a href="https://mikeynma.github.io/">games for the ZX Spectrum Next</a>, and the sister of the <a href="https://mikeynma.github.io/spectrum-sound-lab/">Spectrum Sound Lab</a> for the original Spectrum.</p>
-    <p class="small">Everything here is our own code, music, sounds and pictures. The shouted vocals were made with the Kokoro-82M speech model, under the Apache License 2.0. Text in Geist, under the SIL Open Font License.</p>
+    <p class="small">Everything here is our own code, music, sounds and pictures. The shouted vocals were made with the Kokoro-82M speech model, under the Apache License 2.0. Text in Geist, under the SIL Open Font License. The codekit's routines are under the MIT licence.</p>
   </div>
 </footer>
 <dialog class="lightbox" aria-label="Screenshot">

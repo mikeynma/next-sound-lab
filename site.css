@@ -167,3 +167,38 @@ main > section { padding: 76px 0 0; }
   .numbers { position: static; }
   .download { padding: 24px; gap: 24px; }
 }
+
+/* the making-of: steps, code pulled from the source, and what's still to come */
+.step span { display: inline-block; margin-right: 8px; padding: 0 7px; border-radius: 2px; background: var(--card-hi); border: 1px solid var(--border); color: var(--yellow); font: 800 0.72rem/1.6 Geist, system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.08em; vertical-align: 1px; }
+.code { margin: 14px 0 22px; }
+.code figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 7px 14px; color: var(--muted); font-size: 0.82rem; background: var(--card-hi); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); font: 0.8rem/1.45 ui-monospace, monospace; color: #dcdcea; tab-size: 8; }
+.code pre code { font: inherit; background: none; border: 0; padding: 0; }
+.soon { padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--yellow); border-radius: var(--radius); }
+
+/* the making-of's tricks: numbered, each with its steps, its code and its codekit file */
+.making { counter-reset: trick; }
+.toc { margin: 28px 0 0; padding: 18px 22px; }
+.toc h3 { color: var(--yellow); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; margin-bottom: 10px; }
+.toc ol { margin: 0; padding-left: 24px; columns: 2 250px; column-gap: 32px; }
+.toc li { break-inside: avoid; margin-bottom: 5px; color: var(--muted); }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.trick { counter-increment: trick; margin-top: 48px; padding-top: 30px; border-top: 1px solid var(--border); }
+.tech-text .trick h2 { margin-top: 0; }
+.trick h2::before { content: counter(trick, decimal-leading-zero) " "; color: var(--yellow); text-shadow: 3px 3px 0 #000; }
+.step { position: relative; padding-left: 9.6em; }
+.step span { position: absolute; left: 0; top: 0.2em; }
+.kit { padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--cyan); border-radius: var(--radius); font-size: 0.94rem; }
+.kit span { display: inline-block; margin-right: 8px; color: var(--cyan); font: 800 0.72rem/1.6 Geist, system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.08em; }
+.code figcaption code { background: none; border: 0; padding: 0; color: var(--fg); }
+.code figcaption small { margin-left: auto; }
+.code.long pre { max-height: 34em; overflow-y: auto; }
+.code .c { color: #8a8aa8; }
+.code .l { color: var(--cyan); }
+@media (max-width: 600px) {
+  .step { padding-left: 0; }
+  .step span { position: static; margin-bottom: 2px; }
+  .code pre { padding: 12px; font-size: 0.72rem; }
+  .code.long pre { max-height: 26em; }
+}

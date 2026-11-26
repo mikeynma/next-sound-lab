@@ -59,9 +59,9 @@
       <div class="demo-text">
         <p class="badges"><span class="badge mnext">Next</span><span class="badge m1mb">1MB</span><span class="date">13 November 2026</span></p>
         <h3><a href="demos/eight-voices/">Eight Voices, One Copper</a></h3>
-        <p>A song of our own in the late-80s hip-house style: 80 bars at 123.4 BPM, with synthesised drums, bass, stabs, strings and a lead, and shouted vocals. Around it runs a demo of stars, copper bars, an oscilloscope, a sine scroller, a plasma with 48 bobs and a tunnel, all following the music. The sound takes 26% of the CPU on average.</p>
+        <p>A song of our own in the late-80s hip-house style: 80 bars at 123.4 BPM, with synthesised drums, bass, stabs, strings and a lead, and shouted vocals. Around it runs a demo of stars, copper bars, an oscilloscope, a sine scroller, a plasma with 48 bobs and a tunnel, all following the music. The sound takes 27% of the CPU on average.</p>
         <p class="listen"><small>the song once through, recorded from the emulated Next, 2 min 36 s</small><br><audio controls preload="none" style="width:100%;max-width:440px" src="audio/eight-voices.mp3"></audio></p>
-        <p class="links"><a class="btn btn-small" href="demos/eight-voices/">How it works</a><a class="btn btn-small btn-ghost" href="files/sounds-lab.nex" download>sounds-lab.nex</a><a class="btn btn-small btn-ghost" href="#watch">Watch it all</a></p>
+        <p class="links"><a class="btn btn-small" href="demos/eight-voices/">How it works</a><a class="btn btn-small btn-ghost" href="demos/eight-voices/#making-of">Making-of and code</a><a class="btn btn-small btn-ghost" href="files/sounds-lab.nex" download>sounds-lab.nex</a><a class="btn btn-small btn-ghost" href="#watch">Watch it all</a></p>
       </div>
     </article>
   </div>
@@ -76,8 +76,8 @@
     <div>
       <p class="eyebrow">Playing it</p>
       <h2>Load the .nex</h2>
-      <p>One file. It runs on any ZX Spectrum Next with 1MB, and needs no Raspberry Pi. The music starts as soon as it loads, and loops until you reset.</p>
-      <p class="meta"><code>sounds-lab.nex</code>, <!--v-->13 November 2026, 576 KB<!--/v--></p>
+      <p>One file. It runs on any ZX Spectrum Next with 1MB, with nothing added. The music starts as soon as it loads, and loops until you reset.</p>
+      <p class="meta"><code>sounds-lab.nex</code>, <!--v-->26 November 2026, 576 KB<!--/v--></p>
       <div class="actions"><a class="btn" href="files/sounds-lab.nex" download>Download the .nex</a></div>
     </div>
     <ol class="steps">
@@ -94,6 +94,7 @@
   <h2>What's new</h2>
   <div class="log card">
     <ul>
+      <li><time datetime="2026-11-26">26 November 2026</time> <b>The making-of, with code to take home:</b> <a href="demos/eight-voices/#making-of">eleven tricks, each with why and how</a>, from the Copper and DMA playing the sound to the mixer, the song player and the oscilloscope, with the real routines from the source. A <a href="files/sounds-lab-codekit.zip">codekit of drop-in routines</a> under the MIT licence, the whole sound engine among them, each with a test program; and <a href="files/eight-voices-making-of.pdf">the write-up as a PDF</a>. The <code>.nex</code> now times its DMA when it starts, so the centre channel plays whole in an emulator whose DMA runs slow.</li>
       <li><time datetime="2026-11-13">13 November 2026</time> <b>Eight Voices, One Copper:</b> <a href="demos/eight-voices/">the sample engine, an 80-bar song and a demo around it</a>. Eight voices played by the Copper and the DMA, checked byte for byte in JNEXT and heard in CSpect.</li>
     </ul>
   </div>
@@ -104,7 +105,7 @@
   <h2>How it's made</h2>
   <div class="grid cards">
     <article class="card"><h3>Our own engine, in Z80N</h3><p>The mixer, the song player and the demo are written from scratch in Z80N assembly. The song, its sounds and the demo's pictures are made by our own Python scripts.</p></article>
-    <article class="card"><h3>Checked byte for byte</h3><p>A Python model of the mixer plays the same song. Every byte the Next wrote to its DACs in the emulator JNEXT, 10,283,268 of them, matched it, over the whole song with the demo running.</p></article>
+    <article class="card"><h3>Checked byte for byte</h3><p>A Python model of the mixer plays the same song. Every byte the Next wrote to its DACs in the emulator JNEXT, 10,282,024 of them, matched it, over the whole song with the demo running.</p></article>
     <article class="card"><h3>Then listened to, in CSpect</h3><p>A check can pass and still sound wrong, so the demo was also run in the CSpect emulator and listened to. It played as it should. It has not yet been heard on a real Next.</p></article>
   </div>
 </section>

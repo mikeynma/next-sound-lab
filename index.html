@@ -28,7 +28,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#" aria-label="Next Sound Lab, the front page"><img src="icon.png" width="32" height="32" alt=""><span>Next Sound Lab</span></a>
-    <nav aria-label="Sections"><a href="#demos">The demo</a><a href="#loading">Playing it</a><a href="#news">What's new</a><a href="#about">About</a></nav>
+    <nav aria-label="Sections"><a href="#demos">The demos</a><a href="#loading">Playing it</a><a href="#news">What's new</a><a href="#about">About</a></nav>
   </div>
 </header>
 
@@ -37,9 +37,9 @@
   <div class="hero-text">
     <h1><img class="logo" src="logo.png" width="600" height="188" alt="Next Sound Lab"></h1>
     <p class="lead">Music for the Next's DACs, played by the Copper.</p>
-    <p>Eight sampled voices, mixed in Z80N twice a frame. The Copper writes a byte to the left and right DACs on every scan line, and the DMA plays a centre channel on two more. That is 15,351 Hz stereo with no CPU time spent on output. It plays an 80-bar song of our own, under a 90s-style demo that runs at the full frame rate.</p>
+    <p>Eight sampled voices, mixed in Z80N twice a frame. The Copper writes a byte to the left and right DACs on every scan line, and the DMA plays a centre channel on two more. That is 15,351 Hz stereo with no CPU time spent on output. It plays an 80-bar song of our own, under a 90s-style demo that runs at the full frame rate. The second demo, <a href="demos/carrier-wave/">Carrier Wave</a>, brings in every sound device the Next has, one at a time, under neon wireframe vectors, and makes the sound itself draw a picture.</p>
     <div class="actions">
-      <a class="btn" href="#demos">See the demo</a>
+      <a class="btn" href="#demos">See the demos</a>
       <a class="btn btn-ghost" href="demos/eight-voices/">How it works</a>
     </div>
   </div>
@@ -50,9 +50,9 @@
 </section>
 
 <section id="demos" class="wrap">
-  <p class="eyebrow">The demo</p>
-  <h2>Listen, then load it</h2>
-  <p class="sub">A recording to play here, the whole demo to watch, a <code>.nex</code> for a Next or an emulator, and a page on how it works.</p>
+  <p class="eyebrow">The demos</p>
+  <h2>Listen, then load them</h2>
+  <p class="sub">For each: a recording to play here, the whole demo to watch, a <code>.nex</code> for a Next or an emulator, and a page on how it was made, with the code.</p>
   <div class="demos">
     <article class="demo card">
       <div class="demo-media"><video src="videos/eight-voices-loop.mp4" poster="shots/logo.png" width="640" height="512" autoplay muted loop playsinline preload="metadata" aria-label="Sixteen seconds of the demo, without sound: the chrome logo over copper bars, the oscilloscope and the scroller, then a white flash and the plasma with its bobs"></video></div>
@@ -62,6 +62,16 @@
         <p>A song of our own in the late-80s hip-house style: 80 bars at 123.4 BPM, with synthesised drums, bass, stabs, strings and a lead, and shouted vocals. Around it runs a demo of stars, copper bars, an oscilloscope, a sine scroller, a plasma with 48 bobs and a tunnel, all following the music. The sound takes 27% of the CPU on average.</p>
         <p class="listen"><small>the song once through, recorded from the emulated Next, 2 min 36 s</small><br><audio controls preload="none" style="width:100%;max-width:440px" src="audio/eight-voices.mp3"></audio></p>
         <p class="links"><a class="btn btn-small" href="demos/eight-voices/">How it works</a><a class="btn btn-small btn-ghost" href="demos/eight-voices/#making-of">Making-of and code</a><a class="btn btn-small btn-ghost" href="files/sounds-lab.nex" download>sounds-lab.nex</a><a class="btn btn-small btn-ghost" href="#watch">Watch it all</a></p>
+      </div>
+    </article>
+    <article class="demo card">
+      <div class="demo-media"><video src="videos/carrier-wave-loop.mp4" poster="demos/carrier-wave/shots/fx-scope-ship.png" width="640" height="512" autoplay muted loop playsinline preload="metadata" aria-label="Twelve seconds of Carrier Wave, without sound: the red eye singing among its rings, then a wireframe ship and the words CARRIER WAVE drawn in dots by the sound itself"></video></div>
+      <div class="demo-text">
+        <p class="badges"><span class="badge mnext">Next</span><span class="badge m1mb">2MB</span><span class="date">27 November 2026</span></p>
+        <h3><a href="demos/carrier-wave/">Carrier Wave</a></h3>
+        <p>A signal from deep space, picked up by a ship whose systems wake one by one as the sound builds: the DMA and the Copper on the DACs, three AY chips, a computer singing Daisy Bell, and the Pi inside the Next playing a string adagio. Four minutes of neon wireframe vectors at 50 frames a second, gone wild, and oscilloscope music: the sound itself draws the ship. Needs 2MB; the strings need the Next's Pi.</p>
+        <p class="listen"><small>the song once through, recorded from the emulated Next with the Pi's strings laid in, 4 min 1 s</small><br><audio controls preload="none" style="width:100%;max-width:440px" src="audio/carrier-wave.mp3"></audio></p>
+        <p class="links"><a class="btn btn-small" href="demos/carrier-wave/">The demo and how it was made</a><a class="btn btn-small btn-ghost" href="demos/carrier-wave/#making-of">Making-of and code</a><a class="btn btn-small btn-ghost" href="files/carrier-wave.nex" download>carrier-wave.nex</a><a class="btn btn-small btn-ghost" href="demos/carrier-wave/#watch">Watch it all</a></p>
       </div>
     </article>
   </div>
@@ -76,9 +86,10 @@
     <div>
       <p class="eyebrow">Playing it</p>
       <h2>Load the .nex</h2>
-      <p>One file. It runs on any ZX Spectrum Next with 1MB, with nothing added. The music starts as soon as it loads, and loops until you reset.</p>
-      <p class="meta"><code>sounds-lab.nex</code>, <!--v-->26 November 2026, 576 KB<!--/v--></p>
+      <p>Eight Voices is one file. It runs on any ZX Spectrum Next with 1MB, with nothing added. The music starts as soon as it loads, and loops until you reset.</p>
+      <p class="meta"><code>sounds-lab.nex</code> (Eight Voices), <!--v-->27 November 2026, 576 KB<!--/v--></p>
       <div class="actions"><a class="btn" href="files/sounds-lab.nex" download>Download the .nex</a></div>
+      <p>Carrier Wave is <code>carrier-wave.nex</code>, <!--cw-->27 November 2026, 1360 KB<!--/cw-->: it needs a Next with 2MB, and the Next's Raspberry Pi for the strings at the end (without one the Next plays its own pads there). It ends by resetting into the Next's boot. <a href="files/carrier-wave.nex" download>Download carrier-wave.nex</a>.</p>
     </div>
     <ol class="steps">
       <li><b>On a Next:</b> copy <code>sounds-lab.nex</code> to the SD card, find it in the Browser and press ENTER. Not yet tried on a real Next.</li>
@@ -94,6 +105,7 @@
   <h2>What's new</h2>
   <div class="log card">
     <ul>
+      <li><time datetime="2026-11-27">27 November 2026</time> <b>Carrier Wave, the second demo:</b> <a href="demos/carrier-wave/">a signal from deep space in eight parts of neon wireframe vectors</a>, with every sound the Next can make, a computer singing Daisy Bell, the Pi playing strings, and oscilloscope music that draws the ship from the bytes the DACs are playing. The whole demo to watch, its <code>.nex</code> (2MB), and a <a href="demos/carrier-wave/#making-of">making-of with the code</a>, from the wireframe engine and the XY scope to the timer voices and the Pi. The <a href="files/sounds-lab-codekit.zip">codekit</a> gains a line drawer, a 3D turn and the XY scope's plotter.</li>
       <li><time datetime="2026-11-26">26 November 2026</time> <b>The making-of, with code to take home:</b> <a href="demos/eight-voices/#making-of">eleven tricks, each with why and how</a>, from the Copper and DMA playing the sound to the mixer, the song player and the oscilloscope, with the real routines from the source. A <a href="files/sounds-lab-codekit.zip">codekit of drop-in routines</a> under the MIT licence, the whole sound engine among them, each with a test program; and <a href="files/eight-voices-making-of.pdf">the write-up as a PDF</a>. The <code>.nex</code> now times its DMA when it starts, so the centre channel plays whole in an emulator whose DMA runs slow.</li>
       <li><time datetime="2026-11-13">13 November 2026</time> <b>Eight Voices, One Copper:</b> <a href="demos/eight-voices/">the sample engine, an 80-bar song and a demo around it</a>. Eight voices played by the Copper and the DMA, checked byte for byte in JNEXT and heard in CSpect.</li>
     </ul>

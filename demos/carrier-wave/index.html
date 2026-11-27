@@ -1,0 +1,2105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carrier Wave: how it was made - Next Sound Lab</title>
+<meta name="description" content="Carrier Wave, a demo for the ZX Spectrum Next with 2MB and the Pi: a signal from deep space, eight parts of neon wireframe vectors, every sound device the Next has, oscilloscope music that draws the ship, and how each trick was done in Z80N.">
+<meta property="og:title" content="Carrier Wave: how it was made - Next Sound Lab">
+<meta property="og:description" content="A signal from deep space, eight parts of neon wireframe vectors at 50 frames a second, every sound device the Next has, and oscilloscope music that draws the ship. With the code.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mikeynma.github.io/next-sound-lab/demos/carrier-wave/">
+<meta property="og:image" content="https://mikeynma.github.io/next-sound-lab/demos/carrier-wave/share.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Carrier Wave: a bloom of neon light and a wireframe ship, a demo for the ZX Spectrum Next">
+<link rel="canonical" href="https://mikeynma.github.io/next-sound-lab/demos/carrier-wave/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mikeynma.github.io/next-sound-lab/demos/carrier-wave/share.png">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../../favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="preload" href="../../fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<style>
+  /* Carrier Wave's own colours on the site's look: neon cyan, magenta and green on black */
+  :root { --cyan: #5ff2ff; --yellow: #3dff8a; --blue: #6a1a7c; --border: #1d3a4a; --card: #050b10; --card-hi: #0b1820; }
+  .tape { background: linear-gradient(90deg, #00e5ff, #ff3df2, #3dff8a, #00e5ff) 0 0 / 50% 100%; }
+  .eyebrow::before { background: linear-gradient(#00e5ff 0 33%, #ff3df2 33% 67%, #3dff8a 67%); }
+  .parts { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .parts .card { padding: 0; overflow: hidden; }
+  .parts .card a { display: block; }
+  .parts .card img { display: block; width: 100%; image-rendering: pixelated; background: #000; border-bottom: 1px solid var(--border); }
+  .parts .card div { padding: 16px 18px 18px; }
+  .parts .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+  .parts .bars { color: var(--yellow); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  blockquote { margin: 0 0 14px; padding: 10px 16px; border-left: 3px solid #ff3df2; background: var(--card); color: var(--heading); font-style: italic; }
+  .tech-text h3 { margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="tape" aria-hidden="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Next Sound Lab, the front page"><img src="../../icon.png" width="32" height="32" alt=""><span>Next Sound Lab</span></a>
+    <nav aria-label="Sections"><a href="#watch">Watch</a><a href="#parts">The parts</a><a href="#effects">Effects</a><a href="#music">The music</a><a href="#making-of">Making-of and code</a><a href="#download">Download</a></nav>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap">
+  <div class="hero-text">
+    <p class="badges"><span class="badge mnext">Next</span><span class="badge m1mb">2MB</span><span class="date">27 November 2026</span></p>
+    <h1 class="title">Carrier Wave</h1>
+    <p class="lead">A signal from deep space, picked up by a ship whose systems wake one by one as the sound builds. Four minutes of neon wireframe vectors on the ZX Spectrum Next, and every sound it can make.</p>
+    <p>This page says what Carrier Wave is, then, for coders, how each trick was done: what we wanted, why the obvious way fails on the Next, what we did, and the routine itself, pulled from the demo's source every time this page is built. Every number here comes from the source or from a run in an emulator.</p>
+    <div class="listen"><p><small>the song once through, recorded from the emulated Next with the Pi's strings laid in, 4 min 1 s</small><br><audio controls preload="none" style="width:100%;max-width:440px" src="../../audio/carrier-wave.mp3"></audio></p></div>
+    <div class="actions"><a class="btn" href="../../files/carrier-wave.nex" download>Download carrier-wave.nex</a><a class="btn btn-ghost" href="#watch">Watch it</a><a class="btn btn-ghost" href="#making-of">The making-of and code</a></div>
+  </div>
+  <figure class="hero-shot">
+    <a class="shot" href="shots/p7-contact.png" data-caption="Part 7, first contact: the bloom of light, and the ship before it. The light flows outward through still lines: only the palette moves."><img src="shots/p7-contact.png" width="640" height="512" alt="A violet and cyan bloom of light at the right, a magenta wireframe ship facing it at the left, stars around"></a>
+    <figcaption>Part 7, first contact: light flowing through lines that never move. Only the palette changes.</figcaption>
+  </figure>
+</section>
+
+<section id="watch" class="wrap">
+  <p class="eyebrow">Watch</p>
+  <h2>The whole demo</h2>
+  <figure class="card watch">
+    <video controls preload="none" playsinline poster="shots/p1-terminal.png" src="../../videos/carrier-wave.mp4" width="640" height="512" aria-label="The whole demo with its sound, 4 minutes 3 seconds"></video>
+    <figcaption>The whole demo with its sound, recorded in the JNEXT emulator at the Next's own 320&times;256: 4 min 3 s. The emulated Pi can't play its strings, so from bar 92 they are laid in from a render of the same MIDI file with the same soundfont the Pi uses. The end switches off like an old TV and resets into the Next's boot. Turn it up: it was recorded quietly and raised by 20 dB.</figcaption>
+  </figure>
+</section>
+
+<section id="story" class="wrap">
+  <p class="eyebrow">What it is</p>
+  <div class="tech">
+    <div class="tech-text">
+      <h2>Every sound the Next can make</h2>
+      <p>Carrier Wave is a party demo: one piece of music and the pictures around it, made to be shown on a big screen. Its idea is <b>every sound device the Next has, brought in one at a time</b>: the DMA on two DACs, the Copper on the other two, the three AY chips, and at the end the Raspberry Pi inside the Next playing a string section. As each comes in, a small label names it at the bottom of the screen, and a thin line along the bottom row shows how much of the CPU the sound is taking, frame by frame.</p>
+      <p>The story ties it together. A ship's terminal types <b>SIGNAL DETECTED</b>. The ship draws itself in, line by line, as its systems come online. It scans the sky, triangulates the source, decodes the signal (which turns out to be singing), jumps, arrives at something huge and alien, and meets it. Then the greetings, and the Next resets into its own boot screen.</p>
+      <p>The look is <b>neon vectors</b>: glowing cyan, magenta and green lines on black, fading with depth, with the Copper turning the colours line by line down the screen. Nothing like Eight Voices' chrome and copper. And then the vectors go wild: the screen jolts on the drums, tears like a bad signal, glitches before every cut, leaves phosphor trails and echoes, and falls into itself in feedback. And in the decode, the signal's answer is a picture: <b>the sound itself draws the ship</b>, as oscilloscope music, and the screen shows the very bytes the DACs are playing.</p>
+      <p>Classic science fiction films are all through it, as nods, never copies: the lines are twisted (the terminal asks <b>SHALL WE PLAY A SONG?</b>, the computer plays noughts and crosses against itself until <b>THE ONLY WINNING MOVE IS TO PLAY IT AGAIN</b>, and press a key and its red eye answers <b>I'M SORRY. I'M AFRAID I CAN'T STOP THE MUSIC.</b>). The one borrowed tune is Daisy Bell, from 1892, the first song a computer ever sang.</p>
+    </div>
+    <aside class="card numbers">
+      <h3>The numbers</h3>
+      <dl><dt>Machine</dt><dd>ZX Spectrum Next with 2MB; the adagio's strings need its Raspberry Pi (without one the Next plays its own pads)</dd><dt>The song</dt><dd>124 bars, 123.4 BPM, 4 min 1 s, D minor to D major</dd><dt>Sound</dt><dd>8 sampled voices at 15,351 Hz on three 8-bit buses, three AY chips, the Pi's 16-bit strings</dd><dt>The sound's cost</dt><dd>38.2% of the CPU at the busiest frame</dd><dt>The pictures' cost</dt><dd>up to 55.4% more, in part 6, effects and all</dd><dt>Frame rate</dt><dd>50 a second in all eight parts, not one dropped</dd><dt>Checked</dt><dd>every DAC byte and AY write, over the song and its loop, as the model says</dd><dt>Built</dt><dd>eight parts, each in its own 8K page, several at once</dd></dl>
+    </aside>
+  </div>
+</section>
+
+<section id="parts" class="wrap">
+  <p class="eyebrow">The parts</p>
+  <h2>Eight parts, a device at a time</h2>
+  <p class="sub">Taken in JNEXT at moments in the song. Click a picture to see it bigger.</p>
+  <div class="parts">
+    <article class="card"><a class="shot" href="shots/p1-terminal.png" data-caption="Part 1, cold open: a green terminal. SHALL WE PLAY A SONG? at a person's uneven pace, then SIGNAL DETECTED at a machine's."><img src="shots/p1-terminal.png" width="640" height="512" loading="lazy" alt="Green vector text on black: SHALL WE PLAY A SONG? and SIGNAL DETECTED"></a>
+      <div><p class="bars">1 &middot; Cold open &middot; bars 0-7</p><h3>The terminal</h3><p>A block cursor blinks on black. SHALL WE PLAY A SONG? types out at a person's uneven pace, a soft AY tick on each letter, each letter white-hot and cooling to green; then SIGNAL DETECTED at a machine's, torn like a weak signal. A huge pad swells in over a heartbeat.</p></div></article>
+    <article class="card"><a class="shot" href="shots/p2-ship.png" data-caption="Part 2, systems online: the title, the ship whole over its console of lamps wired to the music, and the computer's red eye, awake."><img src="shots/p2-ship.png" width="640" height="512" loading="lazy" alt="CARRIER WAVE in cyan vector letters above a red and magenta wireframe ship, three rows of coloured lamps and a glowing red lens"></a>
+      <div><p class="bars">2 &middot; Systems online &middot; bars 8-15</p><h3>The ship draws itself in</h3><p>CARRIER WAVE swings in on the lead's entry. The ship is traced in by a beam, an edge an arpeggio note, whole on the boom at bar 12, its nose lifting on each lead note with an echo behind it. Under it, 36 lamps wired to the notes and drums, and the red eye waking.</p></div></article>
+    <article class="card"><a class="shot" href="shots/p3-sunrise.png" data-caption="Part 3, scan: the alignment sunrise. The planet's limb, the sun rising behind it and a moon sliding into line above, as the Copper comes in."><img src="shots/p3-sunrise.png" width="640" height="512" loading="lazy" alt="A wireframe planet's curved limb at the bottom, a bright sun just above it and a magenta moon above that, in a line, with the label DACS B+C: COPPER"></a>
+      <div><p class="bars">3 &middot; Scan &middot; bars 16-31</p><h3>Sunrise, scan, the big board</h3><p>A sunrise over the planet's limb with a moon lining up above, then the turning planet scanned on each kick, then a war-room star map where arcs fly between listening posts on every drum hit, throwing sparks as they land. Radio chatter on two AYs tears the picture.</p></div></article>
+    <article class="card"><a class="shot" href="shots/p4-decode.png" data-caption="Part 4, decode: the red eye sings Daisy Bell. The trace is the voice itself, smooth and cyan once the DACs have taken over."><img src="shots/p4-decode.png" width="640" height="512" loading="lazy" alt="A large red lens in red rings, a cyan oscilloscope trace through it, and ALL FOR THE typed below in magenta"></a>
+      <div><p class="bars">4 &middot; Decode &middot; bars 32-47</p><h3>The signal sings</h3><p>The signal turns out to be a voice singing Daisy Bell: robotic on one AY chip alone, then the DACs take over in the middle of a word and it turns clear. The eye glows with it, an oscilloscope of the real voice runs through it, and the words type out as they're sung. Then the answer is a picture: oscilloscope music draws the ship.</p></div></article>
+    <article class="card"><a class="shot" href="shots/p5-trench.png" data-caption="Part 5, jump: the trench run. A rib passes on every beat, then every 8th, then every 16th, as the range counts down to the drop."><img src="shots/p5-trench.png" width="640" height="512" loading="lazy" alt="A cyan wireframe trench rushing towards the viewer with an amber targeting reticle and a range count"></a>
+      <div><p class="bars">5 &middot; Jump &middot; bars 48-71</p><h3>Trench, tunnel, gate</h3><p>A trench rushes past under a targeting reticle as a galloping bass opens its filter, the range counting down to 0000; on the drop it falls into the screen in feedback, into a twisting neon tunnel on a big half-time beat; then a gate of colour streaks, warp stars and sparks.</p></div></article>
+    <article class="card"><a class="shot" href="shots/p6-slab.png" data-caption="Part 6, arrival: the slab, the only solid thing in the demo, turning in front of the structure's ring as the music drops to pads."><img src="shots/p6-slab.png" width="640" height="512" loading="lazy" alt="A dark navy slab standing in front of a large cyan ring of teeth with a pink spire above and below"></a>
+      <div><p class="bars">6 &middot; Arrival &middot; bars 72-91</p><h3>The structure and the slab</h3><p>Terrain scrolls in under ALT and RNG counters; the planet rises and melts into a ring of teeth, a spire is traced in by a beam, and sparks fly on the arrival. Then a plain dark slab, 1:4:9, comes round to face us as the music drops to pads, and shatters on the last hit.</p></div></article>
+    <article class="card"><a class="shot" href="shots/p7-contact.png" data-caption="Part 7, first contact: the bloom of light, and the ship before it. The light flows outward through still lines: only the palette moves."><img src="shots/p7-contact.png" width="640" height="512" loading="lazy" alt="A large blue and violet flower of light made of diamond petals, and a small magenta wireframe ship to its left, among stars"></a>
+      <div><p class="bars">7 &middot; First contact &middot; bars 92-111</p><h3>The bloom</h3><p>The Pi's strings come in, and a slit opens on the dark like an eye. A mirrored bloom of light grows ring by ring, a ring for each note of the melody; the ship sweeps in, trailing, and unravels into a flower of its own; light flows outward through it all, and everything flashes white on the climax.</p></div></article>
+    <article class="card"><a class="shot" href="shots/p8-game.png" data-caption="Part 8, greetings: the terminal again. The computer plays noughts and crosses against itself, perfectly, so every game is a draw."><img src="shots/p8-game.png" width="640" height="512" loading="lazy" alt="GREETINGS, SCENERS. in green above a noughts and crosses board"></a>
+      <div><p class="bars">8 &middot; Greetings &middot; bars 112-123</p><h3>Nobody wins</h3><p>The green terminal again: GREETINGS, SCENERS. The computer plays noughts and crosses against itself, faster and faster, every game a draw, then A STRANGE DEMO. THE ONLY WINNING MOVE IS TO PLAY IT AGAIN. The greetings over a turning mandala, the last chord, and the screen switches off like an old TV.</p></div></article>
+  </div>
+  <h3 style="margin-top:34px">More moments</h3>
+  <div class="gallery" style="margin-top:12px">
+    <a class="shot" href="shots/p2-drawing.png" data-caption="Part 2: the title swung in and kept, the ship half drawn by the beam, and the console. The thin line at the bottom left is the CPU bar."><img src="shots/p2-drawing.png" width="640" height="512" loading="lazy" alt="CARRIER WAVE in cyan vector letters above a half-drawn magenta wireframe ship and a console of lamps"></a>
+    <a class="shot" href="shots/p3-scan.png" data-caption="Part 3: the scan. Lock brackets snap in on each kick."><img src="shots/p3-scan.png" width="640" height="512" loading="lazy" alt="A cyan wireframe planet inside magenta lock brackets, among stars"></a>
+    <a class="shot" href="shots/p3-board.png" data-caption="Part 3: the big board. Arcs fly between listening posts on the drums, each kept as it's drawn; sparks burst where they land."><img src="shots/p3-board.png" width="640" height="512" loading="lazy" alt="A green grid star map with cyan, green and magenta arcs, crosses where they land and orange sparks"></a>
+    <a class="shot" href="shots/p4-signal.png" data-caption="Part 4: while the AY sings, the trace is green: the signal."><img src="shots/p4-signal.png" width="640" height="512" loading="lazy" alt="A red lens in faint rings with a green trace and GIVE ME typed below in green"></a>
+    <a class="shot" href="shots/p5-tunnel.png" data-caption="Part 5: the tunnel. Twisting octagons rush out, the Copper turning their colours line by line."><img src="shots/p5-tunnel.png" width="640" height="512" loading="lazy" alt="Twisting octagon rings in many colours rushing out of the middle"></a>
+    <a class="shot" href="shots/p5-gate.png" data-caption="Part 5: the gate. Streaks of colour on two planes, warp stars and a burst of sparks on the kick."><img src="shots/p5-gate.png" width="640" height="512" loading="lazy" alt="Coloured streaks rushing outwards above and below a horizon line, small square stars and a cyan burst of sparks"></a>
+    <a class="shot" href="shots/p6-landing.png" data-caption="Part 6: the landing display, the planet rising over the horizon."><img src="shots/p6-landing.png" width="640" height="512" loading="lazy" alt="Green terrain profiles under a horizon, ALT and RNG counters, a wireframe planet rising"></a>
+    <a class="shot" href="shots/p6-structure.png" data-caption="Part 6: the structure turning, its spire traced in, sparks from the arrival's boom."><img src="shots/p6-structure.png" width="640" height="512" loading="lazy" alt="A cyan wireframe ring with a pink spire through it and cyan sparks around"></a>
+    <a class="shot" href="shots/p7-climax.png" data-caption="Part 7: the climax, on the melody's highest note. Everything whitens at once: a palette change, nothing redrawn. Sparks burst from the bloom."><img src="shots/p7-climax.png" width="640" height="512" loading="lazy" alt="The bloom of light and the flower beside it, all in white, with cyan sparks"></a>
+    <a class="shot" href="shots/p8-last-line.png" data-caption="Part 8: after the games, the computer's verdict, typed."><img src="shots/p8-last-line.png" width="640" height="512" loading="lazy" alt="Green terminal text: A STRANGE DEMO. THE ONLY WIN and a block cursor"></a>
+    <a class="shot" href="shots/p8-greetings.png" data-caption="Part 8: the greetings, in the terminal's own letters, bigger and slanted, over a mirrored mandala lit by palette cycling."><img src="shots/p8-greetings.png" width="640" height="512" loading="lazy" alt="MIKEYNMA, LAWSYAL, THE NEXT TEAM, YOU FOR WATCHING in slanted cyan and blue vector letters over a faint mandala"></a>
+  </div>
+</section>
+
+<section id="effects" class="wrap">
+  <p class="eyebrow">The effects</p>
+  <h2>Neon vectors, gone wild</h2>
+  <p class="sub">Fourteen effects on top of the parts, from a shake on every kick to the sound drawing the ship. How each one fits in a frame is in the <a href="#mo-fx">making-of</a>.</p>
+  <div class="gallery">
+    <a class="shot" href="shots/fx-scope-ship.png" data-caption="Bars 38-39, oscilloscope music: the dots are the bytes DACs B and C are playing, left as X and right as Y. The sound draws the ship, turning."><img src="shots/fx-scope-ship.png" width="640" height="512" loading="lazy" alt="A wireframe ship drawn in green dots above GIVE ME YOUR ANSWER, DO"></a>
+    <a class="shot" href="shots/fx-scope-name.png" data-caption="Then the dots move to their places in the demo's name, still drawn by the sound."><img src="shots/fx-scope-name.png" width="640" height="512" loading="lazy" alt="CARRIER WAVE in green dots above GIVE ME YOUR ANSWER, DO"></a>
+    <a class="shot" href="shots/fx-title.png" data-caption="The title swinging in, each letter hinged at its top: baked in Python, 45 flat lines a frame."><img src="shots/fx-title.png" width="640" height="512" loading="lazy" alt="CARRIER WAVE in cyan with its last letters still swinging, the first lines of the ship and the console"></a>
+    <a class="shot" href="shots/fx-glitch.png" data-caption="The glitch before a cut: tears growing, the picture's hue jumping, the old lines smearing."><img src="shots/fx-glitch.png" width="640" height="512" loading="lazy" alt="The title with torn edges and the ship turned red over the console"></a>
+    <a class="shot" href="shots/fx-tear.png" data-caption="Interference: while the AY sings, runs of lines shift at random, the Copper writing Layer 2's scroll."><img src="shots/fx-tear.png" width="640" height="512" loading="lazy" alt="The red eye with its green trace broken into shifted fragments, DAI typed below"></a>
+    <a class="shot" href="shots/fx-riser.png" data-caption="The riser: warp rings streaming out of the eye, with their own echoes fed back in."><img src="shots/fx-riser.png" width="640" height="512" loading="lazy" alt="The red eye inside several red rings close together"></a>
+    <a class="shot" href="shots/fx-hyperspace.png" data-caption="The drop: the trench's last frame falling into the screen in feedback, into the tunnel."><img src="shots/fx-hyperspace.png" width="640" height="512" loading="lazy" alt="Coloured octagon rings and line fragments falling towards the middle"></a>
+    <a class="shot" href="shots/fx-morph.png" data-caption="The planet melting into the structure's ring."><img src="shots/fx-morph.png" width="640" height="512" loading="lazy" alt="A cyan shape halfway between a sphere and a ring of teeth, above a horizon, with ALT and RNG counters"></a>
+    <a class="shot" href="shots/fx-spire.png" data-caption="The structure with its spire traced in by the beam, an edge every 16 frames."><img src="shots/fx-spire.png" width="640" height="512" loading="lazy" alt="A tall cyan wireframe with a magenta spire inside it, ALT and RNG counters"></a>
+    <a class="shot" href="shots/fx-slab-sparks.png" data-caption="The slab's boom: the background flashes and sparks burst from its four corners."><img src="shots/fx-slab-sparks.png" width="640" height="512" loading="lazy" alt="The navy slab on a lilac flash with cyan sparks at its corners"></a>
+    <a class="shot" href="shots/fx-flower.png" data-caption="The ship unravelling into a flower of its own beside the bloom."><img src="shots/fx-flower.png" width="640" height="512" loading="lazy" alt="A white and blue flower shape beside the blue bloom of light"></a>
+    <a class="shot" href="shots/fx-mirror.png" data-caption="The mirrored bloom near the end, drawn four strokes at a time."><img src="shots/fx-mirror.png" width="640" height="512" loading="lazy" alt="A teal flower and a violet and magenta mirrored bloom with outer petals"></a>
+    <a class="shot" href="shots/fx-tv-off.png" data-caption="The end: the screen switching off like an old TV, squashing to a bright line, then a dot."><img src="shots/fx-tv-off.png" width="640" height="512" loading="lazy" alt="A bright horizontal line across black with squashed blue letters above and below it"></a>
+  </div>
+</section>
+
+<section id="music" class="wrap">
+  <p class="eyebrow">The music</p>
+  <div class="tech">
+    <div class="tech-text">
+      <h2>An audition that went wrong, then right</h2>
+      <p>The plan was a chip piece. Carrier Wave was to show off the Next's three AY chips with the Atari ST's old trick: a timer flipping a channel's volume at the note's own pitch, for pulse voices with a sweeping width, and a hard-synced buzzer bass. We built that (the timer voices are in the making-of below), wrote three parts of dark electro on it, and played it to the demo's maker.</p>
+      <p>It didn't work. It was <b>"tinny, staticy, robotic, out of tune"</b>, the same in three emulators, so it was the sound, not an emulator. The direction that came back changed everything (in a few words, not quoted):</p>
+      <blockquote>The first music for Sounds Lab was far better. This needed to be spacey, like the great synth scores of classic science-fiction films, maybe with a driving dance beat, fading into something like a slow string adagio.</blockquote>
+      <p>So the music went back to what made Eight Voices work: <b>samples made in Python</b>, played by the same 8-voice mixer. Big detuned-saw pads with slow filters and long reverb tails, a lub-dub heartbeat, an echoing arpeggio, a brass lead that glides between its notes. The first sixteen bars were approved (<i>"its all good up to around 32s"</i>), and they open the demo unchanged.</p>
+      <p>Not everything survived the audition. A beeper heartbeat was a blip, not a thump. A club beat at bar 8, four to the floor with an off-beat bass and claps, <i>"doesn't fit the feel"</i>. Pads that swelled again on every chord seemed to drop out. And synthesised strings, even rebuilt as an uneven ensemble, were <i>"grating and robotic"</i>: 8-bit, 15 kHz additive saws can't bow.</p>
+      <p>The strings went to the Pi instead. The Next's Raspberry Pi runs FluidSynth with a General MIDI orchestra, in 16 bits, and the FPGA mixes its sound into the Next's. Our own adagio, written as a MIDI file by the same script as the rest of the song, was heard rendered with that soundfont: <i>"that sounds great"</i>. The AY chips became cameos: radio chatter, a typed letter's tick, and the decoded voice singing.</p>
+      <h3>The song, part by part</h3>
+      <ul>
+        <li><b>Bars 0-15:</b> space, then the lead. The approved audition: a swelling pad over a heartbeat, the arpeggio creeping in, then the gliding brass lead and a slow, heavy beat from bar 12.</li>
+        <li><b>Bars 16-31, scan:</b> sonar pings, the arpeggio back, a quiet clock, the heavy half-time beat, radio chatter on two AYs.</li>
+        <li><b>Bars 32-47, decode:</b> Daisy Bell's chorus, sung on one AY alone, then the DACs take over at "an-swer"; the beat comes back, toms, a riser.</li>
+        <li><b>Bars 48-71, jump:</b> a galloping sequenced bass whose filter opens a step a bar, the arpeggio in 16ths, then the drop: a big half-time beat with toms, never four to the floor, and the lead back.</li>
+        <li><b>Bars 72-91, arrival:</b> the full mix; the beat stops for the slab, a last hit, and the lead holds its note into the Pi's cue.</li>
+        <li><b>Bars 92-123, the adagio:</b> 32 bars of our own on the Pi's strings in four parts, the Next's pads under them, climbing to a high B flat at bar 109, and home to D major.</li>
+      </ul>
+    </div>
+    <aside class="card numbers">
+      <h3>What plays</h3>
+      <dl><dt>Samples</dt><dd>made by our own Python script, in 96 pages (768K) of the 2MB</dd><dt>Voices</dt><dd>8 at once, on the left, right and centre buses</dd><dt>AY chips</dt><dd>radio chatter, key ticks, the first half of the sung voice</dd><dt>The voice</dt><dd>spoken by the Kokoro speech model, then sung by our own script</dd><dt>The Pi</dt><dd>the adagio from a 8.5K MIDI file, rendered by the Pi itself</dd><dt>The song page</dt><dd>8,188 of 8,192 bytes</dd></dl>
+    </aside>
+  </div>
+</section>
+
+<section id="how" class="wrap">
+  <p class="eyebrow">How it works</p>
+  <div class="tech">
+    <div class="tech-text">
+      <h2>Eight Voices' engine, and a vector engine beside it</h2>
+      <p>The sound is the engine from <a href="../eight-voices/">Eight Voices</a>: the Copper writes DACs B and C once a scan line, the DMA plays a centre bus to DACs A and D, the FPGA adds them, and two line interrupts mix eight sampled voices twice a frame in Z80N. Carrier Wave adds the AY part, a ninth voice for the key's answer, a calibrated DMA, and the Pi.</p>
+      <p>The pictures are a new <b>wireframe engine</b>: 3D objects turned and projected in Z80N and drawn as lines into a double-buffered 320&times;256 Layer 2, at 50 frames a second, while the sound takes up to two fifths of every frame. The two never wait for each other: the sound runs in its interrupts, the pictures in the time that's left.</p>
+      <p>Each of the eight parts is its own program, in its own 8K page, called once a frame by a small dispatcher that follows the song. That is what let several parts be built at the same time, by separate agents, without touching each other or the full banks.</p>
+      <h2>The budget</h2>
+      <p>A 50 Hz frame is 567,264 T at 28 MHz. The sound takes up to 38% of it. With the effects, drawing averages from 10% (the terminal and the greetings) to 47% (the singing eye) a frame, and reaches 55.4% at its worst, in part 6. Measured in JNEXT, a wireframe point costs about 1,600 T to turn and project, an edge about 1,340 T to draw and erase, and each pixel 69 T. Half a frame holds about 60 edges of 30 pixels. Every part was designed to that budget.</p>
+    </div>
+    <aside class="card numbers">
+      <h3>Memory</h3>
+      <dl><dt>Layer 2</dt><dd>two 320&times;256 screens, pages 96-115</dd><dt>Samples</dt><dd>pages 120-215</dd><dt>The parts</dt><dd>a code page each (62-70), data pages, point pages for their models</dd><dt>Banks 2 and 5</dt><dd>the engines' always-mapped code, full to the last few bytes</dd><dt>The Pi's code</dt><dd>a page of its own, run in slot 7</dd></dl>
+    </aside>
+  </div>
+</section>
+
+<section id="making-of" class="wrap">
+  <p class="eyebrow">The making-of</p>
+  <div class="tech">
+    <div class="tech-text making">
+      <h2>Take the tricks home</h2>
+      <p>This half is for coders who want to use these tricks in their own Next programs. For each one: what we wanted, why the obvious way fails on the Next, what we did, and then the routine itself. The code is pulled from the demo's source every time this page is built, so it is the code that runs, comments and all. Some of it is Python: the demo's music, voice, models and many of its tables are made by scripts on a PC.</p>
+      <p>The reusable pieces come as <b>drop-in routines</b> in the codekit, beside Eight Voices' sound engine: a line drawer that rubs its lines out by replaying them, the turn with the matrix written into the code, and the XY oscilloscope's plotter, each a commented <code>.asm</code> file with a tiny test program that builds with sjasmplus and runs on its own, under the MIT licence. This section is also a PDF.</p>
+      <div class="actions"><a class="btn" href="../../files/sounds-lab-codekit.zip" download>Download the codekit (.zip)</a><a class="btn btn-ghost" href="../../files/carrier-wave-making-of.pdf">The making-of as a PDF</a></div>
+
+      <nav class="toc card" aria-label="The tricks">
+        <h3>The tricks</h3>
+        <ol>
+          <li><a href="#mo-wire">A wireframe engine beside a sound engine</a></li>
+          <li><a href="#mo-scope">The music draws the ship: oscilloscope music</a></li>
+          <li><a href="#mo-parts">Eight parts, built at once, in pages</a></li>
+          <li><a href="#mo-typing">Typing on a vector screen</a></li>
+          <li><a href="#mo-light">Light that costs nothing to draw</a></li>
+          <li><a href="#mo-flat">Flat 3D: flying through things</a></li>
+          <li><a href="#mo-fx">A vector screen that shakes, tears and glows</a></li>
+          <li><a href="#mo-dma">The DMA's rate, calibrated at start-up</a></li>
+          <li><a href="#mo-timer">Timer voices: the Atari ST's trick on the AY</a></li>
+          <li><a href="#mo-ay">The AY part's player</a></li>
+          <li><a href="#mo-glide">A lead that glides</a></li>
+          <li><a href="#mo-prepitch">Pitched notes stored at their pitch</a></li>
+          <li><a href="#mo-voice">A computer singing Daisy Bell</a></li>
+          <li><a href="#mo-pi">The Pi renders its own strings</a></li>
+          <li><a href="#mo-overlay">The overlay and the CPU bar</a></li>
+          <li><a href="#mo-key">Press a key, and the computer answers</a></li>
+          <li><a href="#mo-merge">Merging seven parts built apart</a></li>
+          <li><a href="#mo-trim">Room for a real Next: the peaks trimmed</a></li>
+          <li><a href="#mo-traps">The traps, honestly</a></li>
+          <li><a href="#mo-checked">How it was checked</a></li>
+          <li><a href="#mo-credit">How it was made</a></li>
+        </ol>
+      </nav>
+
+      <article class="trick" id="mo-wire">
+      <h2>A wireframe engine beside a sound engine</h2>
+      <p class="step"><span>Wanted</span> Neon wireframe objects turning at 50 frames a second, double-buffered, on a full 320&times;256 screen, with the sound engine taking up to 40% of every frame in its interrupts.</p>
+      <p class="step"><span>The obvious way</span> Clear the back screen, then turn every point through a matrix and draw every edge. A 320&times;256 screen is 80K: clearing it is more than a frame on its own, and the DMA, the fast way to fill memory, is busy playing the centre bus. A general matrix multiply per point (nine signed multiplies, each a call) costs too much to leave time for lines.</p>
+      <p class="step"><span>What we did</span> Four things, each below: the matrix is written into the code, so a point is three straight runs of <code>mul d, e</code>; nothing is cleared, each line is rubbed out by replaying it; clipping is exact but only where needed; and colour comes from the palette, so depth and the Copper's colours cost nothing per pixel.</p>
+      <p>The screen is Layer 2 at 320&times;256, column-major: the byte for (x, y) is at <code>(x &amp; 31) &lt;&lt; 8 + y</code> in page <code>base + x / 32</code>. Slots 6-7 map a 64-column window from the page holding a line's left end, so a step down is <code>inc l</code> and a step right is <code>inc h</code>. Lines are Bresenham, always left to right, an unrolled block per octant pair entered part way in. The flip is nextreg <code>$12</code>, which takes effect at the next pixel, so the sound's line-310 interrupt flips the screen while the beam is in row 31, and rows 0-31 are never drawn: no tear.</p>
+
+      <h3>The matrix in the code</h3>
+      <p>Points are bytes within a radius of 127, stored with 128 added so they are unsigned. The object's matrix (pitch, then yaw, from a sine table) is worked out once per object, and each of its nine entries is <b>written into the code</b>: its size into a <code>ld d, n</code>, its sign as an <code>add hl, de</code> or <code>sbc hl, de</code>. The 128 added to each coordinate is taken out once per row, by starting the row at -128 &times; the row's sum. A turned coordinate is then three <code>mul d, e</code> and three adds, with no branches. Perspective is a 1K table of reciprocals by depth, and the depth also picks the line's brightness from another table.</p>
+<!--src src/wire.asm XF_ROW wm_row-->
+<figure class="code long"><figcaption><code>src/wire.asm</code> <span>XF_ROW, wm_row</span> <small>74 lines</small></figcaption><pre><code><span class="c">; A row of the turn: HL = sum(m * u) - 128 * sum(m) for u = B, C, A (the point + 128). Each</span>
+<span class="c">; term&#x27;s |m| and add/subtract are patched (wm_row). 24 bytes.</span>
+    MACRO XF_ROW
+    ld hl, 0
+    ld d, 0
+    ld e, b
+    mul d, e
+    add hl, de
+    nop
+    ld d, 0
+    ld e, c
+    mul d, e
+    add hl, de
+    nop
+    ld d, 0
+    ld e, a
+    mul d, e
+    add hl, de
+    nop
+    ENDM
+
+<span class="c">; Patch the row at IY from the three entries at HL: each |m| into its ld d, n and add or</span>
+<span class="c">; subtract, then ld hl, -128 * (the row&#x27;s sum). HL moves on 3. Clobbers AF, BC, DE, IY.</span>
+<span class="l">wm_row:</span>
+    push iy
+    ld de, 0
+    ld b, 3
+<span class="l">.term:</span>
+    ld a, (hl)
+    inc hl
+    push hl
+    push af
+    ld l, a                     <span class="c">; DE += the entry (signed)</span>
+    add a, a
+    sbc a, a
+    ld h, a
+    add hl, de
+    ex de, hl
+    pop af
+    pop hl
+    or a
+    jp p, .pos
+    neg
+    ld (iy + 4), a
+    ld (iy + 8), $ED            <span class="c">; sbc hl, de</span>
+    ld (iy + 9), $52
+    jr .next
+<span class="l">.pos:</span>
+    ld (iy + 4), a
+    ld (iy + 8), $19            <span class="c">; add hl, de</span>
+    ld (iy + 9), 0              <span class="c">; nop</span>
+<span class="l">.next:</span>
+    push bc
+    ld bc, 7
+    add iy, bc
+    pop bc
+    djnz .term
+    pop iy
+    ex de, hl                   <span class="c">; -128 * sum</span>
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    xor a
+    sub l
+    ld (iy + 1), a
+    sbc a, a
+    sub h
+    ld (iy + 2), a
+    ex de, hl
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>wire3d.asm</code> (<code>w3d_matrix</code>, which writes the matrix into the code, <code>w3d_points</code>, <code>w3d_edges</code>, and <code>W3D_TABLES</code>, which has the assembler make the sine and reciprocal tables). It doesn't clip. Its test turns a cube with an octahedron inside it, double-buffered.</p>
+      <h3>Erase by records</h3>
+      <p>Every line drawn leaves a 7-byte record of its start: the window's page, the screen address, its two deltas and the unrolled block it jumped into. Two frames later, when that screen is the back one again, the erase replays each record in colour 0 straight into the same block, with no ordering, clipping or setup: about 390 T a line plus 34 T a pixel. Clearing boxes around the objects would cost more (the planet's box alone is about 10K bytes, at 13 T a byte).</p>
+<!--src src/wireline.asm line_replay-->
+<figure class="code long"><figcaption><code>src/wireline.asm</code> <span>line_replay</span> <small>46 lines</small></figcaption><pre><code><span class="c">; Replay the record at IY (REC_START) in colour 0 (line_replay) or C (line_replay_c: the</span>
+<span class="c">; effects&#x27; trails and echoes, cw_fx*.asm). Keeps IX, IY. Clobbers the rest.</span>
+<span class="l">line_replay:</span>
+    ld c, 0
+    <span class="c">; fall through</span>
+<span class="l">line_replay_c:</span>
+    ld a, (iy + 0)
+    ld hl, edge.cur + 1
+    cp (hl)
+    jr z, .mapped
+    ld (hl), a
+    nextreg $56, a
+    inc a
+    nextreg $57, a
+<span class="l">.mapped:</span>
+    ld a, (iy + 6)
+    or a
+    jr z, .cut
+    ld h, a
+    ld l, (iy + 5)
+    push hl                     <span class="c">; the block entry</span>
+    ld h, (iy + 1)
+    ld l, (iy + 2)
+    ld d, (iy + 3)
+    ld e, (iy + 4)
+    ld a, d
+    srl a                       <span class="c">; err</span>
+    ret
+<span class="l">.cut:</span>                           <span class="c">; cut at a window&#x27;s edge: draw it again, its record to scratch</span>
+    ld h, (iy + 1)
+    ld l, (iy + 2)
+    ld d, (iy + 3)
+    ld e, (iy + 4)
+    ld a, (iy + 5)
+    push iy
+    ld iy, .scratch
+    or a
+    jr nz, .up
+    call xmaj_down
+    pop iy
+    ret
+<span class="l">.up:</span>
+    call xmaj_up
+    pop iy
+    ret
+<span class="l">.scratch:</span> DS 7</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>line320.asm</code> (<code>line_draw</code>, <code>line_replay</code>): the same window and records without the unrolled blocks, so simpler and about half as fast. Its test turns 16 lines through every slope, rubbing each frame out by its records.</p>
+      <h3>Clipping, exactly, and only where needed</h3>
+      <p>Each point's outcode (off the left, right, top or bottom) is worked out once when it is projected, so an edge with both ends on screen goes straight to the line drawer. Only the rest come here: both ends beyond one edge are skipped, the others cut by Cohen and Sutherland with an exact crossing (a 16-step divide and three multiplies, about 1,000 T a crossing). Halving to the edge instead cost about 5,000 T and dropped frames. There is no near plane: an object's depth must stay at least 130 plus its radius, so nothing can pass the camera.</p>
+<!--src src/wire.asm clip_line-->
+<figure class="code long"><figcaption><code>src/wire.asm</code> <span>clip_line</span> <small>60 lines</small></figcaption><pre><code><span class="c">; Clip the line clip_p0 to clip_p1 (x, y words) to x 0-319, y 32-255 and draw it: Cohen and</span>
+<span class="c">; Sutherland, each crossing exact (clip_cross). Only lines with an end off the screen come</span>
+<span class="c">; here. Keeps IX, IY. Clobbers the rest.</span>
+<span class="l">clip_line:</span>
+    ld hl, (clip_p0)
+    ld de, (clip_p0 + 2)
+    call outcode
+    ld c, a
+    ld hl, (clip_p1)
+    ld de, (clip_p1 + 2)
+    call outcode
+    ld b, a
+    or c
+    jp z, .draw
+    ld a, b
+    and c
+    ret nz
+    ld a, c
+    or a
+    jr nz, .p0_out
+    ld hl, (clip_p0)            <span class="c">; P0 is in: swap, so P0 is the one out</span>
+    ld de, (clip_p1)
+    ld (clip_p0), de
+    ld (clip_p1), hl
+    ld hl, (clip_p0 + 2)
+    ld de, (clip_p1 + 2)
+    ld (clip_p0 + 2), de
+    ld (clip_p1 + 2), hl
+    ld c, b
+<span class="l">.p0_out:</span>
+    ld a, c                     <span class="c">; the lowest edge P0 is beyond</span>
+    neg
+    and c
+    ld hl, 0                    <span class="c">; 1: x = 0</span>
+    cp 2
+    jr c, .x
+    ld hl, 319                  <span class="c">; 2: x = 319</span>
+    jr z, .x
+    ld hl, 32                   <span class="c">; 4: y = 32</span>
+    cp 8
+    jr c, .y
+    ld hl, 255                  <span class="c">; 8: y = 255</span>
+<span class="l">.y:</span>                             <span class="c">; a y edge: the same sums with x and y swapped</span>
+    push hl
+    call clip_swap
+    pop hl
+    call clip_cross
+    call clip_swap
+    jp clip_line
+<span class="l">.x:</span>
+    call clip_cross
+    jp clip_line
+<span class="l">.draw:</span>
+    ld hl, (clip_p0 + 2)
+    ld b, l
+    ld hl, (clip_p1 + 2)
+    ld c, l
+    ld hl, (clip_p0)
+    ld de, (clip_p1)
+    jp line</code></pre></figure>
+<!--/src-->
+      <h3>The Copper colours each line, for nothing</h3>
+      <p>A pixel's palette index is its hue row &times; 16 + its depth level: 16 hue rows of 16 levels, level 0 black in every row and the top three whitening, for the glow. The sound engine's Copper list already has room for one extra MOVE on 89 lines (Eight Voices uses it for copper bars), so Carrier Wave points it at nextreg <code>$70</code>, Layer 2's palette offset. A byte on each line adds 0-15 to every pixel's hue row there, while the depth stays: the colours roll down the screen without a pixel being touched.</p>
+<!--src src/carrier.asm band_make-->
+<figure class="code"><figcaption><code>src/carrier.asm</code> <span>band_make</span> <small>20 lines</small></figcaption><pre><code><span class="c">; The band&#x27;s bytes for the next frame: a soft wave of hue offsets rolling down a line a frame,</span>
+<span class="c">; ending on offset 0 (the last byte stays on below the band). Clobbers AF, BC, DE, HL.</span>
+<span class="l">band_make:</span>
+    ld a, (wframe)
+    add a, a
+    neg
+    ld e, a
+    ld d, high wire_bandwave
+    ld hl, band_vals
+    ld b, BAND_N - 1
+<span class="l">.l:</span>
+    ld a, (de)
+    or %00010000                <span class="c">; 320x256</span>
+    ld (hl), a
+    inc hl
+    inc e
+    inc e
+    djnz .l
+    ld (hl), %00010000
+    ret</code></pre></figure>
+<!--/src-->
+      <p>Two rules came out of using it. The band's bytes are copied into the Copper list by line 156's interrupt, in the middle of the frame, so <b>a part writes them first</b>, before its drawing, or half of them show a frame late (the rings in parts 2 and 4 showed the band's old wave). And <b>every row's level 0 must stay black</b>: an offset of n turns a black pixel into row n's level 0, so any colour there shows as a bar right across the band (the merging lessons, below).</p>
+      </article>
+
+      <article class="trick" id="mo-scope">
+      <h2>The music draws the ship: oscilloscope music</h2>
+      <p class="step"><span>Wanted</span> In the decode, the signal's answer to "give me your answer, do" is a picture. Feed an oscilloscope's X from the left channel and its Y from the right, and a sound can draw: oscilloscope music, a first on the Next as far as we know. Ours draws the ship, turning, then the words CARRIER WAVE, with a buzzing tone you hear, and the screen shows it by plotting the bytes the DACs are really playing, not a copy.</p>
+      <p class="step"><span>The obvious way</span> Make a sound that traces the shape and plot what you can. A picture drawn by a sound only holds still if the sound repeats exactly once per look, and the screen gets one look a frame: the 155 or 156 bytes the last line interrupt mixed. A trace of any other length shows part of the shape, the missing part wandering from frame to frame. The halves aren't even equal: line 0 mixes 155 samples, line 156 mixes 156, because a frame is 311 lines. Dots are all there is (a line between each pair of points costs half a frame), and a turning ship can't be one loop: every frame is a new trace, 311 bytes a channel, 120K for two bars, when the song page had 37 bytes left. And the pads, on the left and right, would add their own waveform to the picture.</p>
+      <p class="step"><span>What we did</span> A trace is <b>155 samples</b>: 99.0 Hz, a G, the ninth of the chord under it, so the strange tone sits in the music. That is exactly the half line 0 mixes, and one sample short of the other half, so every look holds a whole picture wherever the main loop happens to read. A frame of sound is the frame's trace twice and its first point again. The ship's edges are walked in one fixed order (a jump between strokes is a single sample, so jumps are free), with its dots spread evenly along them, and alternate frames half a gap along, so the two screens fill each other's gaps. The ship grows in and turns once over 84 frames, 12 frames move each dot to its place in CARRIER / WAVE, and then the name's two frames loop. For those two bars the pads make way: their two voices play the scope's channels, started on the same frame so they stay in step, and the left and right buses carry nothing but the picture.</p>
+      <p>It costs 33 bytes of the song page: one sample a channel and a note each. The 60K of samples sit outside the samples file, in pages 88-95, where a voice's 3-byte position reaches by wrapping round from page 120 (the key's answer, below, does the same). The Python model of the mixer plays them where the Z80 finds them, so the byte-for-byte check covers every dot of the picture. Here is how the script makes them: the walk, the dots along it, and a channel's sample.</p>
+<!--py scripts/carrier.py scope_walk scope_dots scope-->
+<figure class="code"><figcaption><code>scripts/carrier.py</code> <span>scope_walk, scope_dots, scope</span> <small>38 lines</small></figcaption><pre><code>def scope_walk(v, e):
+    &quot;&quot;&quot;The ship&#x27;s edges in drawing order, as strokes (a, b): on from the last end while it
+    can, else a jump (free: a dot is a sample, and a jump is one sample).&quot;&quot;&quot;
+    left, cur, out = list(e), None, []
+    while left:
+        best = min(((0 if cur is None else math.dist(v[cur], v[a]), i, a, b)
+                    for i, (p, q) in enumerate(left) for a, b in ((p, q), (q, p))))
+        _, i, a, b = best
+        left.pop(i)
+        out.append((a, b))
+        cur = b
+    return out
+
+def scope_dots(strokes, ph=0.5):
+    &quot;&quot;&quot;SCOPE_CYC dots spread evenly along strokes [((x, y), (x, y))] (jumps cost nothing),
+    ph of a gap in: frames take 0.25 and 0.75 by turns, so two frames&#x27; dots fill each other&#x27;s
+    gaps on the screen.&quot;&quot;&quot;
+    lens = [math.dist(a, b) for a, b in strokes]
+    tot, out = sum(lens), []
+    for k in range(SCOPE_CYC):
+        d = (k + ph) * tot / SCOPE_CYC
+        for (a, b), ln in zip(strokes, lens):
+            if d &lt;= ln:
+                f = d / ln
+                out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
+                break
+            d -= ln
+    return out
+
+def scope(ch):
+    &quot;&quot;&quot;Channel ch&#x27;s sample (0 left: x, 1 right: y): each frame&#x27;s trace twice and its first
+    point again (311 bytes: a frame), then the name&#x27;s two frames, looped.&quot;&quot;&quot;
+    frames, texts = scope_frames()
+    out = S.Raw()
+    for t in frames + texts:
+        cyc = [round(p[ch] * 127) for p in t]
+        out += cyc + cyc + cyc[:1]
+    return out, 2 * S.LINES</code></pre></figure>
+<!--/py-->
+      <p>On the Next, a 256-byte table for each axis turns a bus byte into a column and a row: gain 2.1, centred, and kept clear of the lyric below, since a dot rubbed out on a kept line would cut it.</p>
+<!--py scripts/cw_part4.py scope_tables-->
+<figure class="code"><figcaption><code>scripts/cw_part4.py</code> <span>scope_tables</span> <small>13 lines</small></figcaption><pre><code>def scope_tables(cx, cy, gain):
+    &quot;&quot;&quot;A bus byte (128 + the signed sum) to fx_plot&#x27;s x (column 64 + x) and y (row 32 + y -
+    y / 8, y 0-254), clamped to the screen above the lyric (a dot rubbed out on a kept line
+    would cut it); y up.&quot;&quot;&quot;
+    row_y = {}
+    for y in range(255):
+        row_y.setdefault(32 + y - (y &gt;&gt; 3), y)
+    tx, ty = bytearray(), bytearray()
+    for b in range(256):
+        d = b - 128
+        tx.append(max(0, min(255, round(cx + d * gain) - 64)))
+        ty.append(row_y[max(32, min(LYRIC_TOP, round(cy - d * gain)))])
+    return bytes(tx + ty)</code></pre></figure>
+<!--/py-->
+      <p>Each frame the part copies <code>bufL</code> through the X table and <code>bufR</code> through the Y table, adds a dot halfway between neighbours unless they are a jump apart (<code>mids</code>), up to 255 dots, and hands them to the effects' plotter. The rest of the decode uses the same scope at the same scale, as a faint green Lissajous of the pads' stereo field (every 4th byte, the two screens taking alternate ones: about 3% of a frame), so at bar 38 the dust round the eye resolves into the ship. The scope's two bars cost about 30% of a frame.</p>
+<!--src src/cw_part4.asm scope-->
+<figure class="code long"><figcaption><code>src/cw_part4.asm</code> <span>scope</span> <small>83 lines</small></figcaption><pre><code><span class="c">; The XY scope: bufL against bufR (the half line 0&#x27;s or line 156&#x27;s interrupt mixed last), a</span>
+<span class="c">; dot each, through this mode&#x27;s tables (page P4_DATA + 2 in slot 6: a byte to fx_plot&#x27;s x</span>
+<span class="c">; and y) into p4_xs and p4_ys there, then plotted. In the scope&#x27;s bars all K4_N bytes and</span>
+<span class="c">; dots between (mids); else every 4th, the two screens taking alternate ones (none on the</span>
+<span class="c">; lyric&#x27;s busy frames). Clobbers all but IY.</span>
+<span class="l">scope:</span>
+    ld a, (k4)
+    or a
+    jr nz, .on
+    ld a, (sc_rest)            <span class="c">; the Lissajous rests on a frame the lyric draws or rubs</span>
+    or a                        <span class="c">; out (its busiest)</span>
+    ret nz
+<span class="l">.on:</span>
+    nextreg $56, P4_DATA + 2
+    ld a, (wb_buf)              <span class="c">; the Lissajous: bytes 0, 4, 8... or 2, 6, 10... by turns</span>
+    add a, a
+    ld e, a
+    ld d, 4
+    ld hl, LIS_N &lt;&lt; 8 | COL_LIS             <span class="c">; H = dots, L = colour</span>
+    ld bc, high (p4_listx + SLOT6) &lt;&lt; 8     <span class="c">; B = the x table</span>
+    ld a, (k4)
+    or a
+    jr z, .go
+    ld de, 1 &lt;&lt; 8               <span class="c">; D = the step, E = the first byte</span>
+    ld hl, K4_N &lt;&lt; 8 | COL_K4
+    ld b, high (p4_k4tx + SLOT6)
+<span class="l">.go:</span>
+    ld a, d
+    ld (.x2 + 1), a
+    ld (.y2 + 1), a
+    ld a, e
+    ld (.y0 + 1), a
+    ld a, l
+    ld (sc_col), a
+    ld a, h
+    ld (sc_n), a
+    ld ixl, a
+    ld h, high bufL
+    ld l, e
+    ld de, p4_xs + SLOT6
+<span class="l">.lx:</span>
+    ld c, (hl)
+    ld a, (bc)
+    ld (de), a
+    inc e
+    ld a, l
+<span class="l">.x2:</span>
+    add a, 1                    <span class="c">; (patched: the step)</span>
+    ld l, a
+    dec ixl
+    jr nz, .lx
+    inc b                       <span class="c">; the y table</span>
+    ld h, high bufR
+<span class="l">.y0:</span>
+    ld l, 0                     <span class="c">; (patched: the first byte)</span>
+    ld de, p4_ys + SLOT6
+    ld a, (sc_n)
+    ld ixl, a
+<span class="l">.ly:</span>
+    ld c, (hl)
+    ld a, (bc)
+    ld (de), a
+    inc e
+    ld a, l
+<span class="l">.y2:</span>
+    add a, 1                    <span class="c">; (patched)</span>
+    ld l, a
+    dec ixl
+    jr nz, .ly
+    ld a, (k4)
+    or a
+    call nz, mids
+    ld hl, p4_xs + SLOT6
+    ld de, p4_ys + SLOT6
+    ld a, (sc_n)
+    ld b, a
+    ld a, (sc_col)
+    ld c, a
+    ld a, 1                     <span class="c">; columns 64 on</span>
+    call fx_plot
+    xor a
+    ld (edge.cur + 1), a        <span class="c">; slots 6-7: the line drawer&#x27;s again</span>
+    ret</code></pre></figure>
+<!--/src-->
+      <p>The plotter keeps each screen's dots, and rubs them out when that screen is drawn again, two frames later: two bytes a dot, not a clear. A dot's x picks one of five 64-column windows, mapped into slots 6 and 7 only when it changes.</p>
+<!--src src/cw_fx2.asm pl-->
+<figure class="code long"><figcaption><code>src/cw_fx2.asm</code> <span>pl</span> <small>41 lines</small></figcaption><pre><code><span class="c">; Plot B points in colour C from the arrays at H (x) and H + 1 (y), page aligned, at column</span>
+<span class="c">; 64 * A + x. Clobbers AF, B, DE, L.</span>
+<span class="l">pl:</span>
+    add a, a
+    ld e, a
+    ld a, (line.base + 1)       <span class="c">; the back buffer&#x27;s first page</span>
+    add a, e
+    ld (.wbase + 1), a
+    ld a, $FF
+    ld (.w + 1), a              <span class="c">; no window mapped yet</span>
+    ld l, 0
+<span class="l">.l:</span>
+    ld a, (hl)
+    and $C0
+<span class="l">.w:</span>
+    cp 0                        <span class="c">; (patched: the 64 columns mapped)</span>
+    call nz, .win
+    ld a, (hl)
+    or $C0
+    ld d, a
+    inc h
+    ld e, (hl)
+    dec h
+    ld a, c
+    ld (de), a
+    inc l
+    djnz .l
+    xor a
+    ld (edge.cur + 1), a
+    ret
+<span class="l">.win:</span>                           <span class="c">; A = x &amp; $C0: map those 64 columns</span>
+    ld (.w + 1), a
+    rlca
+    rlca
+    add a, a
+<span class="l">.wbase:</span>
+    add a, 0                    <span class="c">; (patched)</span>
+    nextreg $56, a
+    inc a
+    nextreg $57, a
+    ret</code></pre></figure>
+<!--/src-->
+      <p class="kit"><span>In the codekit</span> <code>xy_scope.asm</code> (<code>xy_table</code>, which makes a scale table for a centre and a gain, <code>xy_plot</code> and <code>xy_rubout</code>). Its test draws a 3:2 Lissajous figure from two byte buffers, rubbing each screen's dots out when it is drawn again.</p>
+      </article>
+
+      <article class="trick" id="mo-parts">
+      <h2>Eight parts, built at once, in pages</h2>
+      <p class="step"><span>Wanted</span> Each part's picture built by its own agent at the same time, with its own code, models and tables, while banks 2 and 5 (the only memory always mapped) had 17 bytes left between them.</p>
+      <p class="step"><span>The obvious way</span> Every part's code and models in bank 2, or one file all the parts share. Neither fits, and parts sharing one file or one page would fight over it.</p>
+      <p class="step"><span>What we did</span> A part is a page, run in slot 3, its entry at <code>$6000</code>. A small dispatcher in bank 2 finds the part due by the song's frame, maps its page, and calls it with its state (on, first frame, ending) and its frame within the part. An ending part is called again each frame until it says it has rubbed out what it kept, so a part can take frames to tidy up. Each part assembles inside its own sjasmplus <code>MODULE</code>, so labels never clash.</p>
+<!--src src/carrier.asm cw_parts cw_part cw_call-->
+<figure class="code long"><figcaption><code>src/carrier.asm</code> <span>cw_parts, cw_part, cw_call</span> <small>95 lines</small></figcaption><pre><code><span class="c">; Each part by the song frame it starts on and its page; its entry is the page&#x27;s first byte.</span>
+CW_NPARTS   EQU 8
+<span class="l">cw_parts:</span>
+    DW 0 : DB TEXT_PAGE         <span class="c">; 1 cold open: the terminal (wiretext.asm)</span>
+    DW TXT_END : DB PART2_PAGE  <span class="c">; 2 systems online</span>
+    DW 16 * 96 : DB PART3_PAGE  <span class="c">; 3 scan</span>
+    DW 32 * 96 : DB PART4_PAGE  <span class="c">; 4 decode</span>
+    DW 48 * 96 : DB PART5_PAGE  <span class="c">; 5 jump</span>
+    DW 72 * 96 : DB PART6_PAGE  <span class="c">; 6 arrival</span>
+    DW 92 * 96 : DB PART7_PAGE  <span class="c">; 7 first contact</span>
+    DW 112 * 96 : DB PART8_PAGE <span class="c">; 8 greetings (to bar 123; the owner: from 112, so first contact holds the climax)</span>
+    ASSERT $ - cw_parts == 3 * CW_NPARTS
+<span class="l">cw_on:</span>      DB $FF              <span class="c">; the part on, 0-7 ($FF: none yet)</span>
+<span class="l">part_page:</span>  DB 0                <span class="c">; the page of the part running (or the overlay): wobj_draw maps it back</span>
+
+<span class="c">; Run the part due by the song&#x27;s frame. When the song has moved on to another part, the one</span>
+<span class="c">; on is called with A = 2 each frame until it returns no carry (it may take frames to rub out</span>
+<span class="c">; what it kept), then the sprites are hidden and the new one starts with A = 1. When the</span>
+<span class="c">; song comes round to part 1 again: the end (cw_reset), or with CW_LOOP, part 1 again.</span>
+<span class="c">; Clobbers all but IY.</span>
+<span class="l">cw_part:</span>
+    ld de, (seq_pos)
+    ld hl, cw_parts + 3
+    ld b, 0                     <span class="c">; B = the part due</span>
+    bit 7, d                    <span class="c">; ($FFFF before the song: part 1)</span>
+    jr nz, .due
+<span class="l">.find:</span>
+    ld a, e
+    sub (hl)
+    inc hl
+    ld a, d
+    sbc a, (hl)
+    jr c, .due                  <span class="c">; part B + 1 hasn&#x27;t started</span>
+    inc hl
+    inc hl
+    inc b
+    ld a, b
+    cp CW_NPARTS - 1
+    jr nz, .find
+<span class="l">.due:</span>
+    ld a, (cw_on)
+    ld c, 0
+    cp b
+    jr z, cw_call               <span class="c">; still on: A = 0</span>
+    inc a
+    jr z, .start                <span class="c">; nothing on yet</span>
+    dec a
+    cp b
+    jr nc, cw_reset             <span class="c">; back to an earlier part: the song has come round</span>
+    push bc
+    ld b, a
+    ld c, 2
+    call cw_call                <span class="c">; the part on: ending</span>
+    pop bc
+    ret c                       <span class="c">; not done</span>
+<span class="l">.start:</span>
+    ld a, b
+    ld (cw_on), a
+    xor a                       <span class="c">; the effects a part sets, off for the next</span>
+    ld (fx_trail), a
+    ld (fx_wipe), a
+    ld (fx_noshake), a
+    push bc
+    ld e, CW_SPR_PART
+    call spr_hide
+    pop bc
+    ld c, 1                     <span class="c">; fall through: its first frame</span>
+
+<span class="c">; Call part B&#x27;s entry with A = C, HL = the frame within the part ($FFFF before the song), DE =</span>
+<span class="c">; the song&#x27;s frame (seq_pos). Clobbers all but IY (as the part).</span>
+<span class="l">cw_call:</span>
+    ld l, b
+    ld h, 0
+    ld e, l
+    ld d, h
+    add hl, hl
+    add hl, de
+    ld de, cw_parts
+    add hl, de
+    ld e, (hl)
+    inc hl
+    ld d, (hl)                  <span class="c">; DE = its first frame</span>
+    inc hl
+    ld a, (hl)
+    ld (part_page), a
+    nextreg $53, a
+    ld hl, (seq_pos)
+    bit 7, h
+    jr nz, .go
+    or a
+    sbc hl, de
+<span class="l">.go:</span>
+    ld de, (seq_pos)
+    ld a, c
+    jp $6000</code></pre></figure>
+<!--/src-->
+      <p>A part can't call the engine's <code>wire_object</code> directly: it maps the model's point page into slot 3, right over the part's own code. So an eight-byte trampoline in bank 2 maps the part's page back afterwards. And <code>wire_object</code> reads the whole object before mapping the model's page, so a part keeps its objects in its own page. Flat lines in screen space go through the same records, so the engine rubs them out like any edge.</p>
+<!--src src/carrier.asm wobj_draw wline_draw-->
+<figure class="code"><figcaption><code>src/carrier.asm</code> <span>wobj_draw, wline_draw</span> <small>20 lines</small></figcaption><pre><code><span class="c">; Draw object IX (wire.asm, OB_*: anywhere, a part&#x27;s own page too), then map part_page back</span>
+<span class="c">; into slot 3, so part code there can call it. Keeps IY. Clobbers the rest.</span>
+<span class="l">wobj_draw:</span>
+    call wire_object
+    ld a, (part_page)
+    nextreg $53, a
+    ret
+
+<span class="c">; A flat line (HL, B) to (DE, C) in colour A (palette row * 16 + level): x 0-319, y 32-255,</span>
+<span class="c">; unchecked. Its record goes with the frame&#x27;s, so the engine rubs it out two frames later.</span>
+<span class="c">; At most WB_MAXLINES lines a frame with the objects&#x27; edges. Keeps IX, IY. Clobbers the rest.</span>
+<span class="l">wline_draw:</span>
+    ld (line_col), a
+    push iy
+    ld iy, (wb_rec)
+    call line
+<span class="l">.rec:</span>
+    ld (wb_rec), iy
+    pop iy
+    ret</code></pre></figure>
+<!--/src-->
+      <p>Models moved into their point pages. A point page uses only <code>$6000-$67FF</code> as scratch for the projected points, so its last 6K holds the model: its points, and its edges <b>as code</b> (<code>ld bc, a &lt;&lt; 8 | b : call edge</code>, six bytes an edge). A part's own script makes its models in Python with one call:</p>
+<!--py scripts/wire.py model_asm-->
+<figure class="code"><figcaption><code>scripts/wire.py</code> <span>model_asm</span> <small>18 lines</small></figcaption><pre><code>def model_asm(name, v, e, page=None):
+    &quot;&quot;&quot;A model as source: NAME_verts, NAME_edges and NAME_EDGES, NAME_PAGE; with a page, in
+    that page from $6800 (MMU 3), so include it where pages are assembled. A part&#x27;s own script
+    may import this and check_model.&quot;&quot;&quot;
+    check_model(name, v, e)
+    size = 1 + 3 * len(v) + 6 * len(e)
+    assert size &lt;= MODEL_ROOM, f&quot;{name}: {size} bytes, over a page&#x27;s {MODEL_ROOM}&quot;
+    out = [f&quot;{name.upper()}_EDGES EQU {len(e)}&quot;]
+    if page is not None:
+        out += [f&quot;{name.upper()}_PAGE EQU {page}&quot;, f&quot;    MMU 3, {page}&quot;, &quot;    ORG $6800&quot;]
+    out += [f&quot;{name}_verts:&quot;, f&quot;    DB {len(v)}&quot;]
+    out += [f&quot;    DB {&#x27;, &#x27;.join(str(round(c) + 128) for c in p)}&quot; for p in v]
+    out.append(f&quot;{name}_edges:                  ; the edges, as code (wireline.asm, edge)&quot;)
+    for n, (a, b) in enumerate(e):
+        out += [f&quot;    ld bc, {a} &lt;&lt; 8 | {b}&quot;, &quot;    jp edge&quot; if n == len(e) - 1 else &quot;    call edge&quot;]
+    if page is not None:
+        out.append(&quot;    ASSERT $ &lt;= $8000&quot;)
+    return out</code></pre></figure>
+<!--/py-->
+      <p>Edges as code gave part 2 its draw-in for free. The ship's edges are stored in reverse drawing order, and the object's edge pointer goes to the list's tail: <code>edges + 6 &times; (count - n)</code> draws exactly the first n, and with n = 0 it lands on a <code>ret</code> after the list. One edge an arpeggio note, the last two on the last, and the ship is whole on the boom.</p>
+      </article>
+
+      <article class="trick" id="mo-typing">
+      <h2>Typing on a vector screen</h2>
+      <p class="step"><span>Wanted</span> Part 1's cold open: a green terminal typing SHALL WE PLAY A SONG? and SIGNAL DETECTED under a blinking block cursor, drawn by the wireframe engine at 50 fps beside the sound.</p>
+      <p class="step"><span>The obvious way</span> Letters as 3D objects cost about 17,000 T each, every point turned and projected every frame. Even as flat lines, the engine erases and redraws every line every frame: the two lines' 123 strokes come to about 40% of a frame, on top of the sound's 40%.</p>
+      <p class="step"><span>What we did</span> Typed text doesn't move, so it's never redrawn. The script lays out every stroke and the song frame each letter types on; the Next draws a newly due letter once into each screen, and keeps those lines' records in that screen's own list, out of the engine's per-frame erase. Each frame then costs only the cursor and the band: <b>5.7% of a frame</b>. When the part ends, each screen replays its list in colour 0 in a frame of its own.</p>
+<!--py scripts/wire.py text_layout-->
+<figure class="code"><figcaption><code>scripts/wire.py</code> <span>text_layout</span> <small>22 lines</small></figcaption><pre><code>def text_layout():
+    &quot;&quot;&quot;[(song frame, [(x0, y0, x1, y1)], cursor after (x, y))], and the cursor before any.&quot;&quot;&quot;
+    import random
+    rnd = random.Random(2)
+    pos = lambda row, col: (TXT_X + col * TXT_ADV, TXT_Y + row * TXT_ROW)
+    out = []
+    for row, text, t, step, jitter in TYPING:
+        if row:
+            out.append((t - 48, [], pos(row, 0)))
+        for col, ch in enumerate(text):
+            x, y = pos(row, col)
+            strokes = [(x + round(a[0] * TXT_SX), y + a[1] * TXT_SY, x + round(b[0] * TXT_SX),
+                        y + b[1] * TXT_SY) for line in FONT[ch] for a, b in zip(line, line[1:] or line)]
+            out.append((t, strokes, pos(row, col + 1)))
+            t += step + rnd.randint(0, jitter) + (3 if ch == &quot; &quot; else 0)
+    times = [e[0] for e in out]
+    assert times == sorted(times) and times[-1] &lt; TXT_PART_END and len(out) &lt; 256
+    for _, strokes, (cx, cy) in out:
+        for x0, y0, x1, y1 in strokes:
+            assert 0 &lt;= min(x0, x1) and max(x0, x1) &lt;= 319 and 32 &lt;= min(y0, y1) and max(y0, y1) &lt;= 255
+        assert cx + CUR_W &lt;= 320 and 32 &lt;= cy and cy + CUR_H &lt;= 256
+    return out, pos(0, 0)</code></pre></figure>
+<!--/py-->
+<!--src src/wiretext.asm txt_frame-->
+<figure class="code long"><figcaption><code>src/wiretext.asm</code> <span>txt_frame</span> <small>62 lines</small></figcaption><pre><code><span class="c">; This frame&#x27;s terminal, in the back buffer (wb_buf). Carry: draw nothing else this frame</span>
+<span class="c">; (part 1, or this screen&#x27;s text erased). Keeps IY. Clobbers the rest.</span>
+<span class="l">txt_frame:</span>
+    push iy
+    ld ix, txt_st0
+    ld a, (wb_buf)
+    or a
+    jr z, .st
+    ld ix, txt_st1
+<span class="l">.st:</span>
+    ld hl, (seq_pos)
+    ld b, 0                     <span class="c">; B = letters due</span>
+    bit 7, h
+    jr nz, .part1               <span class="c">; before the song: the cursor alone</span>
+    ld de, TXT_END
+    or a
+    sbc hl, de
+    jr nc, .after
+    add hl, de
+    ex de, hl                   <span class="c">; DE = the song&#x27;s frame</span>
+    ld hl, txt_time
+<span class="l">.count:</span>
+    ld a, b
+    cp TXT_N
+    jr z, .part1
+    ld a, e
+    sub (hl)
+    inc hl
+    ld a, d
+    sbc a, (hl)
+    inc hl
+    jr c, .part1                <span class="c">; not due yet</span>
+    inc b
+    jr .count
+<span class="l">.after:</span>                         <span class="c">; past part 1: rub out this screen&#x27;s text, if any</span>
+    call txt_sync
+    pop iy
+    ret
+<span class="l">.part1:</span>
+    ld a, (fx_band)             <span class="c">; (the effects have the band this frame: cw_fx.asm)</span>
+    or a
+    jr nz, .fxskip
+    ld hl, band_vals            <span class="c">; the Copper band: only a faint roll between two greens</span>
+    ld c, BAND_N
+<span class="l">.band:</span>
+    ld a, (hl)
+    and %00010001
+    ld (hl), a
+    inc hl
+    dec c
+    jr nz, .band
+<span class="l">.fxskip:</span>
+    push bc
+    call txt_sync
+    pop bc
+    push bc
+    call txt_cursor
+    pop bc
+    call txt_flare
+    pop iy
+    scf
+    ret</code></pre></figure>
+<!--/src-->
+      <p>The same idea, made general (<code>src/cw_keep.asm</code>: a timeline of lines, cursor moves and wipes written by each part's script), drew most of the demo. Part 3's star map, its grid and every flying arc are kept lines, the arcs drawn a segment at a time as they come due. Part 4's lyric is kept, and rubbed out 20 lines a frame in the frames before a new verse, because a whole verse at once cost 80,000 T on a busy frame. One catch: the engine's erase cuts any kept line that something drawn each frame crossed, so moving things are kept off kept lines, or the kept lines redrawn.</p>
+      </article>
+
+      <article class="trick" id="mo-light">
+      <h2>Light that costs nothing to draw</h2>
+      <p class="step"><span>Wanted</span> First contact: a bloom of light worth looking at, with light flowing outward through it, faster as the strings climb.</p>
+      <p class="step"><span>The obvious way</span> The bloom is about 360 lines. Drawn and erased every frame that's about 490,000 T, nearly a whole frame.</p>
+      <p class="step"><span>What we did</span> Nothing in the bloom moves, so it is kept lines, drawn once. The movement is all palette: each line's colour is its distance from the bloom's middle, one of 60 palette entries, and every frame those 60 colours are rewritten from a precomputed set at a shift, so a pulse with a fading trail runs outward through still lines. Each set is stored twice over, so any shift is one straight run of nextreg <code>$44</code> writes, about 5,000 T. The script picks the set and shift frame by frame from the score: brighter as the bow's pressure rises, a flare on each melody note, white for the climax. Part 7 costs about 21% of a frame, mostly the ship.</p>
+<!--src src/cw_part7.asm light-->
+<figure class="code long"><figcaption><code>src/cw_part7.asm</code> <span>light</span> <small>87 lines</small></figcaption><pre><code><span class="c">; This frame&#x27;s light: P7_FRAMES[now] is the shift (0-59) and the set (bits 6-0; bit 7: the ship</span>
+<span class="c">; is lit); rows 8-11 take the set&#x27;s 60 colours from the shift on, the stars&#x27; row and the ship&#x27;s</span>
+<span class="c">; theirs. Leaves slots 6-7 for the line drawer to map. Clobbers all but IX, IY.</span>
+<span class="l">light:</span>
+    ld hl, (now)
+    ld de, P7_LEN + P7_END - 1
+    or a
+    sbc hl, de
+    jr c, .in
+    ld hl, 0                    <span class="c">; past the table: its last frame</span>
+<span class="l">.in:</span>
+    add hl, de
+    add hl, hl
+    ld de, P7_FRAMES
+    add hl, de
+    nextreg $56, P7_FRAMES_PAGE
+    nextreg $57, P7_FRAMES_PAGE + 1
+    ld c, (hl)                  <span class="c">; C = shift</span>
+    inc hl
+    ld a, (hl)
+    ld (.lit), a
+    and $7F
+    ld d, a
+    ld e, 2 * P7_PH * 2
+    mul d, e                    <span class="c">; DE = the set&#x27;s start</span>
+    ld hl, P7_SETS + 2 * P7_PH
+    add hl, de
+    ld a, c
+    add a, a
+    ld e, a
+    ld d, 0
+    or a
+    sbc hl, de                  <span class="c">; HL = the set&#x27;s colour for phase 0: P7_SETS + 2 * (60 - shift)</span>
+    nextreg $56, P7_SETS_PAGE
+    nextreg $57, P7_SETS_PAGE + 1
+    nextreg $43, %00010000      <span class="c">; Layer 2&#x27;s first palette</span>
+    push hl
+    ld c, P7_ROW0 * 16 + 1
+<span class="l">.row:</span>
+    ld a, c
+    nextreg $40, a
+    ld b, 15
+<span class="l">.e:</span>
+    ld a, (hl)
+    inc hl
+    nextreg $44, a
+    ld a, (hl)
+    inc hl
+    nextreg $44, a
+    djnz .e
+    ld a, c
+    add a, 16
+    ld c, a
+    cp (P7_ROW0 + 4) * 16 + 1
+    jr nz, .row
+    pop hl
+    push hl
+    nextreg $40, P7_STAR_ROW * 16 + 1 <span class="c">; the stars: level L takes phase 4L</span>
+    ld de, 8
+    ld b, 15
+<span class="l">.star:</span>
+    add hl, de
+    ld a, (hl)
+    nextreg $44, a
+    inc hl
+    ld a, (hl)
+    nextreg $44, a
+    dec hl
+    djnz .star
+    pop hl
+    ld a, (.lit)
+    rla
+    jr nc, .done
+    ld de, 2 * 30               <span class="c">; the ship lit: row 5 takes phases 30-44</span>
+    add hl, de
+    nextreg $40, 5 * 16 + 1
+    ld b, 30
+<span class="l">.ship:</span>
+    ld a, (hl)
+    inc hl
+    nextreg $44, a
+    djnz .ship
+<span class="l">.done:</span>
+    xor a
+    ld (edge.cur + 1), a        <span class="c">; (slots 6-7: the line drawer maps its own)</span>
+    ret
+<span class="l">.lit:</span> DB 0</code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-flat">
+      <h2>Flat 3D: flying through things</h2>
+      <p class="step"><span>Wanted</span> Part 5's jump: a trench rushing past, then a tunnel and a gate, things the camera flies through.</p>
+      <p class="step"><span>The obvious way</span> Models in the wireframe engine. Its objects have no near plane, so nothing can pass the camera, and a trench as a model would turn every point through a matrix each frame for a shape that never turns.</p>
+      <p class="step"><span>What we did</span> Points in the world's own axes, projected with one table: x = the vanishing point + X &times; (4096 / z) / 16, so a point is two <code>mul d, e</code> and some shifts. The lines go through the engine's clipper, which takes ends anywhere. A trench rib is three lines from one table look-up; a tunnel ring is eight corners from a radius and four sines. The ribs are 32 apart and the camera moves a whole rib a beat, so a rib passes on every beat; every hit is baked from the song's own drum functions by the part's script.</p>
+<!--src src/cw_part56.asm proj mulr-->
+<figure class="code long"><figcaption><code>src/cw_part56.asm</code> <span>proj, mulr</span> <small>44 lines</small></figcaption><pre><code><span class="c">; Project D = X, E = Y (signed) at depth A into the point at IX (x, y: signed words, any</span>
+<span class="c">; size: lines clip). Keeps IX, IY, B. Clobbers AF, C, DE, HL.</span>
+<span class="l">proj:</span>
+    ld h, high rcp
+    ld l, a
+    ld c, (hl)                  <span class="c">; C = 4096 / z</span>
+    ld a, e
+    neg                         <span class="c">; (y goes down)</span>
+    push af
+    ld a, d
+    call mulr
+    ld de, (cam_x)
+    add hl, de
+    ld (ix + 0), l
+    ld (ix + 1), h
+    pop af
+    call mulr
+    ld de, (cam_y)
+    add hl, de
+    ld (ix + 2), l
+    ld (ix + 3), h
+    ret
+
+<span class="c">; HL = A * C / 16, A signed (-127..127), C 0-255. Keeps BC. Clobbers AF, DE.</span>
+<span class="l">mulr:</span>
+    or a
+    jp p, .pos
+    neg
+    call .pos
+    jp neg_hl
+<span class="l">.pos:</span>
+    ld d, a
+    ld e, c
+    mul d, e
+    ex de, hl
+    srl h
+    rr l
+    srl h
+    rr l
+    srl h
+    rr l
+    srl h
+    rr l
+    ret</code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-fx">
+      <h2>A vector screen that shakes, tears and glows</h2>
+      <p class="step"><span>Wanted</span> The neon vectors gone wild, on parts already drawing up to half a frame: the screen jolting on the drums, interference tearing it, a glitch before every cut, phosphor trails, echoes, feedback falling into the screen, shapes melting into each other, a beam tracing lines in, sparks, warp stars, mirrored blooms, a title card and an old TV switching off at the end.</p>
+      <p class="step"><span>The obvious way</span> Each effect as more drawing, with memory to keep it in: a second copy of the picture for an echo or feedback, a colour byte in every line record for trails, the scroll registers written whenever main code is ready. The Next has no blitter, banks 2 and 5 (the only memory always mapped) were full, the DMA plays the sound, and a scroll written from main code lands wherever the beam happens to be, so the top of the picture moves a frame after the rest.</p>
+      <p class="step"><span>What we did</span> Mostly, use what is already there: the screen, the line records, the Copper band and the scripts. The effects live in two 8K pages of their own (<code>src/cw_fx.asm</code>, run once a frame before the part, and <code>src/cw_fx2.asm</code>, routines a part calls through small stubs in bank 2), with a beat table baked from the song so any part knows how long ago the last kick, snare or boom was. Idle, they cost about 3,000 T a frame.</p>
+      <h3>A shake that never splits the picture</h3>
+      <p>The line interrupt that flips the screen, in row 31, which is never drawn, also puts up the frame's Layer 2 scroll and clip window, so a jolt lands on the whole picture at once. Kicks jolt it up, snares left, booms both, 2-4 pixels and 8 on the biggest hits, dying away over 7 frames. Only up and left: a jolt down showed the bottom row, where the CPU bar is, at the top. The clip window hides the columns that wrap round, but shows nextreg <code>$4A</code>'s colour there, so a part that flashes its background sets <code>$4A</code> with it.</p>
+      <h3>Tearing the signal</h3>
+      <p>The Copper band writes one register on each of 89 lines, and every part writes its palette offsets there. For interference the effects take the band for the frame and point it at Layer 2's X scroll instead: runs of 2-17 lines, each shifted at random, some left clean. One random number a run, not a line, took it from 25,000 T a frame to 5,000. A part checks one byte, <code>fx_band</code>, and leaves the band alone that frame. Before every cut, 8 frames of glitch: tears growing to 24 pixels, the picture's hue jumping, and in the last four the erase skipped, so the old lines smear, then a clean cut on the downbeat.</p>
+      <h3>Trails with no memory to spare</h3>
+      <p>A line record is 7 bytes, all used, with no room for a colour. But the colour is still on the screen. Before an old line is rubbed out, its start pixel is read, a level taken off, and the line is replayed in that dimmer colour through a second entry to the erase (<code>line_replay_c</code>, above), its record moved to a held list in the effects' own page. A trap we fell into twice: a trail can't be used on anything that stays put. The newer line is drawn over its ghost, the ghost reads the bright colour back, never fades, and the held list fills. Trails go only on things that move fast; part 1's phosphor (each letter typed white-hot, cooling to green) is done by hand, a letter drawn again over itself for 16 frames.</p>
+      <h3>Feedback from the records</h3>
+      <p>Feedback on a computer with no blitter: last frame's picture falling into this one. A record keeps a line's start, its two deltas and the unrolled block it jumped into, and the block says which way the line went, so a record can be turned back into the line's two ends. Each end is pulled an eighth of the way to the centre, the colour is read off the front screen a few levels dimmer, and the line is drawn into this frame, whose records the next frame feeds back again. On the drop the trench's last frame falls away into the tunnel this way; in the decode's riser, called between the first ring and the others, it feeds back that ring and its own echoes: a tunnel for 16 lines.</p>
+<!--src src/cw_fx2.asm feedback pull_x-->
+<figure class="code long"><figcaption><code>src/cw_fx2.asm</code> <span>feedback, pull_x</span> <small>57 lines</small></figcaption><pre><code><span class="c">; Last frame&#x27;s lines (the front buffer&#x27;s records), each drawn again pulled 1/8 of the way</span>
+<span class="c">; towards (HL, C), its colour read from the front buffer and A levels dimmer (dropped at 0),</span>
+<span class="c">; B lines at most; their records go with this frame&#x27;s, so next frame feeds them back again:</span>
+<span class="c">; shapes fall into the screen. About 1,100 T a line plus 34 T a pixel. Clobbers all but IY.</span>
+<span class="l">feedback:</span>
+    ld (f_dn), a
+    ld a, b
+    ld (f_max), a
+    ld (f_cx), hl
+    ld a, c
+    ld (f_cy), a
+    push iy
+    ld a, (wb_buf)
+    xor 1
+    ld iy, wb_recs0
+    ld b, WB_BANK0 * 2
+    jr z, .f
+    ld iy, wb_recs1
+    ld b, WB_BANK0 * 2 + 2 * WB_BANKS
+<span class="l">.f:</span>
+    ld a, b
+    ld (f_base), a
+<span class="l">.l:</span>
+    ld a, (f_max)
+    or a
+    jr z, .done
+    ld a, (iy + 6)
+    inc a
+    jr z, .done
+    call fb_one
+    ld bc, 7
+    add iy, bc
+    jr .l
+<span class="l">.done:</span>
+    xor a
+    ld (edge.cur + 1), a
+    pop iy
+    ret
+
+<span class="c">; HL = (7 HL + f_cx) / 8. Clobbers AF, DE.</span>
+<span class="l">pull_x:</span>
+    ld d, h
+    ld e, l
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    or a
+    sbc hl, de
+    ld de, (f_cx)
+    add hl, de
+    srl h
+    rr l
+    srl h
+    rr l
+    srl h
+    rr l
+    ret</code></pre></figure>
+<!--/src-->
+      <h3>Echoes from any frame</h3>
+      <p>The lead's echo, seen: the ship's nose lifts on each note of the lead in bars 8-11, and the ship of 18 frames ago is drawn under it, dim, as the echo sounds. The effects keep a ring of 64 frames' records in two pages. A record names its screen's page, so a record from a frame drawn into the other screen is moved 10 pages before it's replayed.</p>
+      <h3>A title card for nothing a frame</h3>
+      <p>CARRIER WAVE swings in on the lead's entry, each letter hinged at its top. As a 3D model it would cost about 35% of a frame more, in a part already at 47%. So the swing is baked in Python, 5 bytes a stroke a frame over 70 frames, and the Z80 copies a frame and draws 45 flat lines. Once it settles, the title is kept, drawn once into each screen, and costs nothing at all; the depth edges come in afterwards by the beam, a letter at a time.</p>
+<!--py scripts/cw_part2.py swing_frames-->
+<figure class="code"><figcaption><code>scripts/cw_part2.py</code> <span>swing_frames</span> <small>23 lines</small></figcaption><pre><code>def swing_frames():
+    &quot;&quot;&quot;Each swing frame&#x27;s front strokes: 5 bytes each (x0 - 32, y0, x1 - 32, y1, colour; colour 0:
+    not swung in yet), the letters hinged at TITLE_Y, in perspective about the screen&#x27;s middle;
+    bright as they face us, whitening as they swing towards us. The last frames rest exactly.&quot;&quot;&quot;
+    strokes = title_strokes()
+    out = bytearray()
+    for k in range(SWING_N):
+        for j, (x0, d0), (x1, d1) in strokes:
+            th = swing_angle(k - SWING_STAGGER * j)
+            if th is None:
+                out += bytes(5)
+                continue
+            if k &gt;= SWING_N - 4:
+                th = 0.0
+            c, s = math.cos(math.radians(th)), math.sin(math.radians(th))
+            ends = []
+            for x, d in ((x0, d0), (x1, d1)):
+                p = 600 / (600 + d * s)
+                ends += [round(160 + (x - 160) * p) - 32, round(TITLE_Y + d * c * p)]
+            lev = max(3, min(15, round(TITLE_LEVEL - th * 9 / 88)))
+            assert 0 &lt;= ends[0] &lt;= 255 and 0 &lt;= ends[2] &lt;= 255 and 32 &lt;= min(ends[1], ends[3])
+            out += bytes(ends + [wire.ROW_CYAN * 16 + lev])
+    return out</code></pre></figure>
+<!--/py-->
+      <h3>Shapes that melt into each other</h3>
+      <p>The planet melts into the structure's ring, and in the finale the ship unravels into a flower. A morph is two models with their points paired, nearest first, the smaller padded out, so the Next only moves each point a fraction of the way (about 400 T a point) and draws the first model's edges until halfway, then the second's.</p>
+<!--py scripts/wire.py morph_asm-->
+<figure class="code"><figcaption><code>scripts/wire.py</code> <span>morph_asm</span> <small>29 lines</small></figcaption><pre><code>def morph_asm(name, a, b, page):
+    &quot;&quot;&quot;K5: a morph of model a = (points, edges) into b, in its own point page from $6800 (MMU 3).
+    NAME_verts is the morph&#x27;s points (OB_VERTS: fx_morph writes them, starting as a&#x27;s), then
+    NAME_a&#x27;s and NAME_b&#x27;s (3 bytes a point each, + 128); NAME_edges_a and NAME_edges_b are each
+    model&#x27;s edges on the paired points (OB_EDGES: a&#x27;s while t &lt; 128, then b&#x27;s); NAME_EDGES_A,
+    NAME_EDGES_B, NAME_PAGE, NAME_N (points).&quot;&quot;&quot;
+    (va, ea), (vb, eb) = a, b
+    check_model(name + &quot;_a&quot;, va, ea)
+    check_model(name + &quot;_b&quot;, vb, eb)
+    pairs = morph_pair(va, vb)
+    n = len(pairs)
+    assert n &lt;= 64, f&quot;{name}: {n} points&quot;
+    first_a = {i: k for k, (i, _) in reversed(list(enumerate(pairs)))}
+    first_b = {j: k for k, (_, j) in reversed(list(enumerate(pairs)))}
+    size = 1 + 9 * n + 6 * (len(ea) + len(eb))
+    assert size &lt;= MODEL_ROOM, f&quot;{name}: {size} bytes&quot;
+    pts = lambda v, idx: [f&quot;    DB {&#x27;, &#x27;.join(str(round(c) + 128) for c in v[i])}&quot; for i in idx]
+    out = [f&quot;{name.upper()}_EDGES_A EQU {len(ea)}&quot;, f&quot;{name.upper()}_EDGES_B EQU {len(eb)}&quot;,
+           f&quot;{name.upper()}_N EQU {n}&quot;, f&quot;{name.upper()}_PAGE EQU {page}&quot;,
+           f&quot;    MMU 3, {page}&quot;, &quot;    ORG $6800&quot;, f&quot;{name}_verts:&quot;, f&quot;    DB {n}&quot;]
+    out += pts(va, [i for i, _ in pairs]) + [f&quot;{name}_a:&quot;] + pts(va, [i for i, _ in pairs])
+    out += [f&quot;{name}_b:&quot;] + pts(vb, [j for _, j in pairs])
+    for tag, edges, first in ((&quot;a&quot;, ea, first_a), (&quot;b&quot;, eb, first_b)):
+        out.append(f&quot;{name}_edges_{tag}:&quot;)
+        for k, (p, q) in enumerate(edges):
+            out += [f&quot;    ld bc, {first[p]} &lt;&lt; 8 | {first[q]}&quot;,
+                    &quot;    jp edge&quot; if k == len(edges) - 1 else &quot;    call edge&quot;]
+    out.append(&quot;    ASSERT $ &lt;= $8000&quot;)
+    return out</code></pre></figure>
+<!--/py-->
+      <h3>Beams, sparks and warp stars</h3>
+      <p>The beam traces a line in with a bright tip: two lines, the drawn part and the tip, from the edge's two ends and a fraction. It draws the ship in, the title's depth and the alien spire. Sparks and warp stars are sprites, so nothing is rubbed out, but they aren't free: each costs 1,000-1,300 T a frame (its movement, two sines, a scale and five attribute bytes), and a spark's birth (two random numbers, two sines, two multiplies) costs twice its life, so a burst is spread over 2-4 frames. Part 5's gate paid for its stars by drawing 24 streaks, not 32.</p>
+      <h3>Mirrored blooms, and the end</h3>
+      <p>The bloom and the greetings' mandala are made mirror-symmetric in the scripts, each stroke timed by its angle folded into one quadrant, so it comes in on the same frame as its mirror images: four hands drawing each ring. Mirroring at run time would have doubled lines that are drawn once and kept anyway. The wipes are the clip window and the Copper band: a slit opening on the bloom like an eye, venetian blinds, and at the very end the TV switching off, the picture squashing to a bright line, then a dot, then the reset.</p>
+      </article>
+
+      <article class="trick" id="mo-dma">
+      <h2>The DMA's rate, calibrated at start-up</h2>
+      <p class="step"><span>Wanted</span> The centre bus, played by the DMA, keeping exact step with the Copper's buses at one byte a scan line, on any machine or emulator.</p>
+      <p class="step"><span>The obvious way</span> Prescaler 57, which by the core's own maths is 57 &times; 32 = 1,824 T, exactly one 128K line (Eight Voices' page explains it). JNEXT plays exactly that. CSpect played 0.925 bytes a line: each half's block wasn't finished by the next restart, and about 8% of the centre bus was cut off a hundred times a second. The heartbeat and the bass went wrong, and it was heard before it was found.</p>
+      <p class="step"><span>What we did</span> Time it. At start-up, before the sound runs, the DMA plays 255 silent bytes from the start of line 10, and its byte counter is read as line 210 starts: c bytes in 200 lines. The prescaler becomes 57 &times; c / 200, rounded <b>down</b>, so the DMA is never slower than the lines (a slow DMA falls further behind every half until a byte is cut) and at most a step fast. A count of 199 is taken as 200: the first byte waited a period. JNEXT keeps 57; CSpect v4 gets 54 or 55, v3 52.</p>
+<!--src src/mixcode.asm snd_dma_cal-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>snd_dma_cal</span> <small>81 lines</small></figcaption><pre><code><span class="c">; Time the DMA against the raster and set its prescaler so it plays at least a byte a line.</span>
+<span class="c">; At 57 (one 128K line exactly, by the core&#x27;s maths) JNEXT plays 1.00 a line; CSpect 0.925</span>
+<span class="c">; (measured 24 November 2026), so a half&#x27;s block wasn&#x27;t done by the next restart and ~8% of</span>
+<span class="c">; the centre bus was cut off, 100 times a second (the owner heard Carrier Wave&#x27;s heartbeat</span>
+<span class="c">; and bass go wrong). Plays 255 silent bytes from line 10&#x27;s start, reads the byte counter c</span>
+<span class="c">; as line 210 starts: the prescaler becomes rate x c / 200, rounded down (199 taken as 200:</span>
+<span class="c">; at most half a percent slow), so never slower than the lines by more than that (a slow</span>
+<span class="c">; DMA falls further behind each half till a byte is cut) and at most a step fast (the old</span>
+<span class="c">; rounding and a step more played the centre ~2% sharp of the others); at most the rate: 57</span>
+<span class="c">; on JNEXT and, presumably, the hardware; 54 or 55 on CSpect v4 (52 on v3). Interrupts off.</span>
+<span class="c">; Clobbers all but IX, IY.</span>
+<span class="l">snd_dma_cal:</span>
+    ld hl, bufC0
+    ld (dma_restart.addr), hl
+    ld hl, 255
+    ld (dma_restart.len), hl
+    ld hl, 10
+    call .at
+    ld hl, dma_restart
+    ld bc, DMA_RESTART_LEN &lt;&lt; 8 | $6B
+    otir
+    ld hl, 210
+    call .at
+    ld a, $BB                   <span class="c">; read mask: the byte counter&#x27;s low byte; read it</span>
+    out ($6B), a
+    ld a, %00000010
+    out ($6B), a
+    ld a, $A7
+    out ($6B), a
+    in a, ($6B)
+    cp 199                      <span class="c">; one short of the lines: the first byte waited a period, at</span>
+    jr nz, .count               <span class="c">; the lines&#x27; own rate (taken as 200: a step fast plays the</span>
+    inc a                       <span class="c">; centre ~2% sharp)</span>
+<span class="l">.count:</span>
+    ld e, a
+    ld a, (dma_setup.rate)
+    ld d, a
+    mul d, e                    <span class="c">; DE = rate x c</span>
+    ex de, hl
+    ld de, 200
+    ld b, -1
+<span class="l">.div:</span>
+    inc b
+    or a
+    sbc hl, de
+    jr nc, .div                 <span class="c">; B = rate x c / 200, rounded down</span>
+    ld hl, dma_setup.rate
+    ld a, b
+    cp 40
+    jr c, .keep                 <span class="c">; a third slower or more: not a reading to trust</span>
+    cp (hl)
+    jr nc, .keep                <span class="c">; as fast as the lines, or faster: keep the rate</span>
+    ld (hl), a
+<span class="l">.keep:</span>
+    ld a, $83                   <span class="c">; stop, and set the DMA up again at that rate</span>
+    out ($6B), a
+    ld hl, dma_setup
+    ld bc, DMA_SETUP_LEN &lt;&lt; 8 | $6B
+    otir
+    ld hl, 0                    <span class="c">; (dma_go: no block before the first to wait for)</span>
+    ld (dma_restart.len), hl
+    ret
+<span class="l">.at:</span>                            <span class="c">; wait for line HL (9 bits) to begin: on the one before, then it</span>
+    push hl
+    dec hl
+    call .on
+    pop hl
+<span class="l">.on:</span>
+    push hl
+<span class="l">.w:</span>
+    call snd_count_lines.read   <span class="c">; DE = the line now</span>
+    pop hl
+    push hl
+    ld a, l
+    cp e
+    jr nz, .w
+    ld a, h
+    cp d
+    jr nz, .w
+    pop hl
+    ret</code></pre></figure>
+<!--/src-->
+      <p>A second trap was under the first. The DMA's bytes each wait for the CPU's instruction to end, so a half's bytes drift late, 1,824 to 1,834 T apart, and leave only about 550 T before the next restart; a timer interrupt holding up the line interrupt then cut the half's last byte. The line interrupts now come a line early, and the restart waits until the byte counter says the last half has all gone. The DMA's status byte can't say: in this mode it reads <code>$3B</code>, "playing", for ever.</p>
+<!--src src/mixcode.asm dma_go-->
+<figure class="code"><figcaption><code>src/mixcode.asm</code> <span>dma_go</span> <small>30 lines</small></figcaption><pre><code><span class="c">; Restart the DMA on A bytes from HL, and turn interrupts on. First waits (up to about</span>
+<span class="c">; 3,000 T) for the last half&#x27;s last byte: each DMA byte waits for the CPU&#x27;s instruction to</span>
+<span class="c">; end, so a half&#x27;s bytes drift late and leave only ~550 T before this restart, which the</span>
+<span class="c">; timer voices&#x27; interrupts can use up. The DMA&#x27;s byte counter says how many have gone (its</span>
+<span class="c">; status byte doesn&#x27;t: it reads $3B, &quot;playing&quot;, in this mode). Clobbers AF, BC, DE, HL.</span>
+<span class="l">dma_go:</span>
+    ld e, a
+    ld a, (dma_restart.len)     <span class="c">; the half before&#x27;s length (0 at start: no wait)</span>
+    ld d, a
+    ld b, 64
+<span class="l">.poll:</span>
+    ld a, $BB                   <span class="c">; read mask: the byte counter&#x27;s low byte; read it</span>
+    out ($6B), a
+    ld a, %00000010
+    out ($6B), a
+    ld a, $A7
+    out ($6B), a
+    in a, ($6B)
+    cp d
+    jr nc, .ended
+    djnz .poll
+<span class="l">.ended:</span>
+    ld (dma_restart.addr), hl
+    ld a, e
+    ld (dma_restart.len), a
+    ld hl, dma_restart
+    ld bc, DMA_RESTART_LEN &lt;&lt; 8 | $6B
+    otir
+    ei
+    ret</code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-timer">
+      <h2>Timer voices: the Atari ST's trick on the AY</h2>
+      <p class="step"><span>Wanted</span> The ST's "SID voices" on the Next's AY chips: a CTC timer flips a channel's volume at the note's own pitch (a pulse with a free, sweeping width) or restarts its envelope (a hard-synced saw), thousands of times a second, while the 8-voice mixer runs.</p>
+      <p class="step"><span>The obvious way</span> A timer interrupt beside the line interrupt. In hardware IM 2 a source stays "in service" until a <code>RETI</code> and holds back every lower one, and the line interrupt, where the mixer runs, is the highest: the CTC couldn't get in for the whole mix. And the mixer's fastest loop reads samples with <code>pop</code>, with SP inside the sample, so an interrupt's pushed return address lands in the sample data.</p>
+      <p class="step"><span>What we did</span> The line handler calls a lone <code>RETI</code> first thing and mixes with interrupts on. The timer handler switches to its own stack and, on the way out, <b>writes DE back over the return address the CPU pushed</b>: in the <code>pop</code> loop those are exactly the two bytes just popped into DE. Halves of the wave longer than the CTC's 8-bit count are cut into chunks; the CTC loads its next constant when a count ends, so each interrupt schedules the chunk after next.</p>
+<!--src src/tvoice.asm tv_irq-->
+<figure class="code long"><figcaption><code>src/tvoice.asm</code> <span>tv_irq</span> <small>84 lines</small></figcaption><pre><code><span class="c">; A CTC interrupt (lint: ok, its own stack; keeps every register). It uses only the return</span>
+<span class="c">; address the CPU pushed under the interrupted SP, and writes DE back over it on the way out:</span>
+<span class="c">; in mix_unit those are the two sample bytes just popped into DE (mixer.asm, reti_now).</span>
+<span class="c">; Never touches $243B/$253B.</span>
+<span class="l">tv_irq:</span>
+    ld a, (ix + TV_FPREV)
+    or a
+    jr z, .sched
+    ld a, (ix + TV_MODE)
+    cp 3
+    jr z, .beep
+    ld bc, $FFFD                <span class="c">; an edge: chip, register, then the value</span>
+    ld a, (ix + TV_SEL)
+    out (c), a
+    ld a, (ix + TV_REG)
+    out (c), a
+    ld b, $BF
+    ld a, (ix + TV_MODE)
+    cp 2
+    ld a, (ix + TV_VOL)
+    jr z, .sync
+    bit 0, (ix + TV_PH)
+    jr nz, .pulse
+    xor a
+<span class="l">.pulse:</span>
+    out (c), a
+    ld a, (ix + TV_PH)
+    xor 1
+    ld (ix + TV_PH), a
+    jr .sched
+<span class="l">.sync:</span>
+    out (c), a                  <span class="c">; the shape again: the envelope restarts</span>
+    jr .sched
+<span class="l">.beep:</span>                          <span class="c">; the 48K&#x27;s beeper: port $FE bit 4 (with the border&#x27;s bits)</span>
+    bit 0, (ix + TV_PH)
+    ld a, (ix + TV_VOL)
+    jr nz, .on
+    xor a
+<span class="l">.on:</span>
+    out ($FE), a
+    ld a, (ix + TV_PH)
+    xor 1
+    ld (ix + TV_PH), a
+<span class="l">.sched:</span>
+    ld a, (ix + TV_FCUR)
+    ld (ix + TV_FPREV), a
+    call tv_next
+    ld (ix + TV_FCUR), e
+    ld b, (ix + TV_PORT)
+    ld c, $3B
+    ld e, %10100101             <span class="c">; interrupt, timer, prescaler 256, a constant follows</span>
+    out (c), e
+    out (c), a
+    pop ix
+    pop hl
+    pop de
+    push hl
+<span class="l">.isp:</span>
+    ld hl, 0                    <span class="c">; where the CPU pushed the return address</span>
+    ld c, (hl)
+    ld (hl), e
+    inc hl
+    ld b, (hl)
+    ld (hl), d
+    inc hl
+    ld (.back + 1), hl
+    ld a, c                     <span class="c">; came in on our own last jump (JNEXT can take an interrupt</span>
+    cp low .jp                  <span class="c">; straight after an EI): keep that jump&#x27;s target</span>
+    jr nz, .new
+    ld a, b
+    cp high .jp
+    jr z, .same
+<span class="l">.new:</span>
+    ld (.jp + 1), bc
+<span class="l">.same:</span>
+    call reti_now               <span class="c">; this channel&#x27;s turn is over: the next may come</span>
+    pop hl
+    pop bc
+    pop af
+<span class="l">.back:</span>
+    ld sp, 0
+    ei
+<span class="l">.jp:</span>
+    jp 0</code></pre></figure>
+<!--/src-->
+      <p>They work, they are checked edge by edge against a model, and they are what made the first sketch sound wrong. Two reasons. The voices first carried a fraction of a tick from edge to edge, for an exact average pitch; but on a held note an edge moving by a tick now and then is static. Now every edge is a whole tick (9.14 &micro;s), at most about 5 cents off below C5, as close as the AY's own tones. And the sync bass's envelope saw swept freely, its partials not those of the note: a loud buzz, out of key. In the finished demo no timer voice plays; they wait in the engine for a piece that wants them.</p>
+      <p>The code has one more guard, for JNEXT. A real Z80 lets one more instruction run after an <code>EI</code>; JNEXT takes an interrupt straight after it. The handler ends <code>ei : jp target</code> with the target written into the jump, so an interrupt landing on that jump would lose it. Both handlers spot a return address on that jump and keep the right target.</p>
+      </article>
+
+      <article class="trick" id="mo-ay">
+      <h2>The AY part's player</h2>
+      <p class="step"><span>Wanted</span> Three AY chips, panned left, right and centre, playing register writes and timer-voice commands in step with the sampled song, with nothing in a bar costing nothing.</p>
+      <p class="step"><span>The obvious way</span> A tracker-style player per chip with its own pattern table. A table of patterns caps their number at 256, and per-frame arpeggios and width sweeps filled 20.9K in 48 bars of the sketch: more than a page.</p>
+      <p class="step"><span>What we did</span> The AY part follows the sampled song's bar. Its order list holds, for each bar and chip, the pattern's page and address, so patterns fill page after page with no table at all. A pattern is one chip's bar: waits, register writes, timer-voice starts and stops. Each chip is set to mono by nextreg <code>$09</code>, then panned by its select byte's left and right bits. Every AY write turns interrupts off only from selecting the chip to writing the value, because a timer voice in between would select another.</p>
+<!--src src/mixcode.asm ay_tick-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>ay_tick</span> <small>82 lines</small></figcaption><pre><code><span class="c">; The AY part, from AY_PAGE on (scripts/song.py&#x27;s compile_ay makes it and has the details):</span>
+<span class="c">; in AY_PAGE the order list, 3 bytes per chip per bar (the pattern&#x27;s page, counted from</span>
+<span class="c">; AY_PAGE, $FF for nothing this bar; then its address in slot 3), then patterns, which also</span>
+<span class="c">; fill the pages after it; a pattern never crosses a page. A pattern is one chip&#x27;s bar: $00</span>
+<span class="c">; end; $01-$3F wait n frames; $40+r, v: AY register r = v; timer voice t: $50+t, period (2),</span>
+<span class="c">; width: tv_set; $58+t, mode, register, level, period (2), width: start it on this chip;</span>
+<span class="c">; $5C+t: stop it; $60+t, level: its TV_VOL.</span>
+<span class="c">; Runs once a frame, straight after seq_tick, and follows its bar; maps each track&#x27;s page into</span>
+<span class="c">; slot 3. A bar with nothing for any chip costs almost nothing. Interrupts on (it turns them</span>
+<span class="c">; off only for each AY write and timer voice change). Clobbers AF, BC, DE, HL, IX, IY.</span>
+<span class="l">ay_tick:</span>
+    ld a, (seq_bframe)          <span class="c">; seq_tick has moved it on: 1 means a bar started this frame</span>
+    dec a
+    jr z, .bar
+    ld a, (ay_busy)
+    or a
+    ret z
+    jr .tracks
+<span class="l">.bar:</span>
+    nextreg $53, AY_PAGE
+    ld a, (seq_bar)
+    ld e, a
+    ld d, 9
+    mul d, e
+    ld hl, ay_order
+    add hl, de
+    ld ix, ay_trk
+    ld bc, 3 &lt;&lt; 8 | $FF         <span class="c">; C: the pages ANDed: $FF if no chip has anything</span>
+<span class="l">.load:</span>
+    ld a, (hl)                  <span class="c">; its page</span>
+    inc hl
+    ld (ix + 4), a
+    and c
+    ld c, a
+    ld a, (hl)                  <span class="c">; its address</span>
+    inc hl
+    ld (ix + 0), a
+    ld a, (hl)
+    inc hl
+    ld (ix + 1), a
+    ld a, (ix + 4)
+    inc a
+    jr z, .idle                 <span class="c">; nothing this bar: $FF frames to wait</span>
+    xor a                       <span class="c">; no wait</span>
+    jr .wait
+<span class="l">.idle:</span>
+    dec a
+<span class="l">.wait:</span>
+    ld (ix + 2), a
+    ld de, AY_TRK
+    add ix, de
+    djnz .load
+    ld a, c
+    inc a
+    ld (ay_busy), a             <span class="c">; 0: nothing this bar</span>
+    ret z
+<span class="l">.tracks:</span>
+    ld iy, ay_trk
+    ld b, 3
+<span class="l">.track:</span>
+    ld a, (iy + 2)
+    or a
+    jr z, .read
+    dec (iy + 2)
+    jr .next
+<span class="l">.read:</span>
+    push bc
+    ld a, (iy + 4)
+    add a, AY_PAGE
+    nextreg $53, a
+    ld l, (iy + 0)
+    ld h, (iy + 1)
+    call ay_cmds
+    ld (iy + 0), l
+    ld (iy + 1), h
+    ld (iy + 2), a
+    pop bc
+<span class="l">.next:</span>
+    ld de, AY_TRK
+    add iy, de
+    djnz .track
+    ret</code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-glide">
+      <h2>A lead that glides</h2>
+      <p class="step"><span>Wanted</span> A brass lead gliding from note to note, the way the great synth film scores do, on a sample engine.</p>
+      <p class="step"><span>The obvious way</span> A new note at each pitch. That restarts the sample: an attack on every note, never a glide.</p>
+      <p class="step"><span>What we did</span> One new song command, <code>$98</code> + voice: a new pitch step, the sample playing on. The script sends four of them over four frames, on a curve from the old pitch to the new, and the lead slides. Its echo, a dotted eighth later on the other side, does the same.</p>
+<!--py scripts/carrier.py lead_line-->
+<figure class="code"><figcaption><code>scripts/carrier.py</code> <span>lead_line</span> <small>21 lines</small></figcaption><pre><code>def lead_line(song, notes, end):
+    &quot;&quot;&quot;The lead (left) and its echo a dotted eighth later (right, softer): each note glides
+    from the last over 4 frames, the sample playing on ($98); a re-attack starts it again.
+    It fades over the half bar before `end` (the echo 18 frames later).&quot;&quot;&quot;
+    for inst, delay, top in ((&quot;lead&quot;, 0, 21), (&quot;echo&quot;, 18, 11)):
+        prev = None
+        for b, st, n, attack in notes:
+            f = at(b, st) + delay
+            if attack or prev is None:
+                song.note(4, f, inst, n, vol=top - 6)
+                for k, v in enumerate((top - 3, top), 1):
+                    song.vol(4, f + 3 * k, inst, v)
+            else:
+                s0 = 256 * 2 ** ((S.semis(prev) - S.semis(&quot;A4&quot;)) / 12)
+                s1 = 256 * 2 ** ((S.semis(n) - S.semis(&quot;A4&quot;)) / 12)
+                for k in range(1, 5):
+                    song.step(4, f + k - 1, inst, step=round(s0 * (s1 / s0) ** (k / 4)))
+            prev = n
+        e = end + delay
+        for k in range(1, 9):
+            song.vol(4, e - 48 + 6 * k, inst, max(0, top - top * k // 8))</code></pre></figure>
+<!--/py-->
+<!--src src/mixcode.asm seq_cmds-->
+<figure class="code long"><figcaption><code>src/mixcode.asm</code> <span>seq_cmds</span> <small>82 lines</small></figcaption><pre><code><span class="c">; Run a track&#x27;s commands from HL up to a wait. Returns A = frames to wait after this one,</span>
+<span class="c">; HL past the wait. Clobbers BC, DE, IY.</span>
+<span class="l">seq_cmds:</span>
+    ld a, (hl)
+    inc hl
+    or a
+    jr z, .end
+    bit 7, a
+    jr nz, .voice
+    dec a                       <span class="c">; this frame was the first of the wait</span>
+    ret
+<span class="l">.end:</span>
+    dec a                       <span class="c">; nothing more this bar</span>
+    ret
+<span class="l">.voice:</span>
+    ld c, a
+    and NVOICES - 1
+    ld e, a
+    ld d, V_SIZE
+    mul d, e
+    ld iy, voices
+    add iy, de
+    bit 4, c
+    jr nz, .four
+    bit 3, c
+    jr nz, .vol
+    ld a, (hl)                  <span class="c">; a note: sample, step, volume, bus</span>
+    inc hl
+    ld (iy + V_SMP), a
+    call .start
+    ld a, (hl)
+    inc hl
+    ld (iy + V_STEP), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_STEP + 1), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_VOL), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_BUS), a
+    jr seq_cmds
+<span class="l">.four:</span>
+    bit 3, c
+    jr z, .again
+    ld a, (hl)                  <span class="c">; $98 + voice: its step (a glide, a bend), the sample playing on</span>
+    inc hl
+    ld (iy + V_STEP), a
+    ld a, (hl)
+    inc hl
+    ld (iy + V_STEP + 1), a
+    jr seq_cmds
+<span class="l">.again:</span>
+    ld a, (iy + V_SMP)          <span class="c">; the voice&#x27;s last note again</span>
+    call .start
+    jr seq_cmds
+<span class="l">.vol:</span>
+    ld a, (hl)                  <span class="c">; a volume, 0 = stop</span>
+    inc hl
+    ld (iy + V_VOL), a
+    or a
+    jr nz, seq_cmds
+    ld (iy + V_ON), 0
+    jr seq_cmds
+<span class="l">.start:</span>                         <span class="c">; sample A&#x27;s start, end and loop into voice IY; it plays</span>
+    push hl
+    ld e, a
+    ld d, 9
+    mul d, e
+    ld hl, song_samples
+    add hl, de
+    push iy
+    pop de
+    inc de
+    inc de                      <span class="c">; DE = V_POS</span>
+    ld bc, 9
+    ldir
+    pop hl
+    ld (iy + V_FRAC), 0
+    ld (iy + V_ON), 1
+    ret</code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-prepitch">
+      <h2>Pitched notes stored at their pitch</h2>
+      <p class="step"><span>Wanted</span> The busiest sound frame was 42.1% of the CPU, over the 40% limit, in the approved bars 12-15, where four voices play pitched. It had to come down without changing a byte of the sound.</p>
+      <p class="step"><span>The obvious way</span> Fewer voices or a cheaper mixer, which change the sound or the engine Eight Voices shares. Or each note's sample made at its own pitch, as Eight Voices' stabs are: a cleaner sound than the mixer's resampling, so not the approved sound either.</p>
+      <p class="step"><span>What we did</span> A sample that isn't looped, started at step s, plays exactly byte <code>(i &times; s) &gt;&gt; 8</code> of itself as its i-th output. So the script makes those bytes once, as a sample of their own, played at step 1.0: <b>the same sound, byte for byte</b>, at 34 T a sample instead of 64-70. Each copy is cut a frame after the longest time its note plays. Glided notes can't be done this way, so the lead stays pitched. The busiest frame fell to 38.1%, and the check still matches every byte.</p>
+<!--py scripts/carrier.py prepitched prepitch-->
+<figure class="code long"><figcaption><code>scripts/carrier.py</code> <span>prepitched, prepitch</span> <small>41 lines</small></figcaption><pre><code>def prepitched(name, step, n):
+    def make():
+        b = S.PACKED[name]
+        m = -(-len(b) * 256 // step)                    # every byte of it at this step
+        return S.Raw(b[(i * step) &gt;&gt; 8] for i in range(m if n is None else min(m, n)))
+    return make
+
+def prepitch(song):
+    &quot;&quot;&quot;Notes of PREPITCH&#x27;s samples at a step other than 1, with nothing gliding them: each
+    (sample, step) made as a sample of its own, played at step 1.&quot;&quot;&quot;
+    by_voice = {}
+    for t, tr in enumerate(song.ev):
+        for i, (f, n, c) in enumerate(tr):
+            by_voice.setdefault(c[1], []).append((f, n, t, i))
+    need, jobs = {}, []
+    for evs in by_voice.values():
+        evs.sort()
+        for k, (f, _, t, i) in enumerate(evs):
+            c = song.ev[t][i][2]
+            if c[0] != &quot;note&quot; or c[2] not in PREPITCH or c[3] == 256:
+                continue
+            dur = None                                  # None: it plays to its end
+            for f2, _, t2, i2 in evs[k + 1:]:
+                c2 = song.ev[t2][i2][2]
+                if c2[0] == &quot;step&quot;:
+                    dur = &quot;glide&quot;
+                    break
+                if c2[0] == &quot;note&quot; or (c2[0] == &quot;vol&quot; and c2[2] == 0):
+                    dur = f2 - f
+                    break
+            if dur == &quot;glide&quot;:
+                continue
+            key = (c[2], c[3])
+            n = None if dur is None else (dur + 1) * S.LINES
+            need[key] = None if None in (n, need.get(key, 0)) else max(n, need.get(key, 0))
+            jobs.append((t, i, key))
+    for name, step in sorted(need):
+        S.SAMPLES[f&quot;{name}@{step}&quot;] = (prepitched(name, step, need[name, step]), False)
+    for t, i, (name, step) in jobs:
+        f, n, c = song.ev[t][i]
+        song.ev[t][i] = (f, n, (&quot;note&quot;, c[1], f&quot;{name}@{step}&quot;, 256) + c[4:])</code></pre></figure>
+<!--/py-->
+      </article>
+
+      <article class="trick" id="mo-voice">
+      <h2>A computer singing Daisy Bell</h2>
+      <p class="step"><span>Wanted</span> The decoded signal sings Daisy Bell (1892), the song an IBM 704 sang at Bell Labs in 1961: robotic on the AYs, then clear on the DACs, taking over in the middle of a word.</p>
+      <p class="step"><span>The obvious way</span> The Kokoro speech model speaks but can't sing. Re-singing its words by plain linear prediction (its vocal tract, our own glottal pulses at the tune's pitch) sounded like a robot: a speech recogniser heard <i>"I'm a cool as is the four love of ye"</i>.</p>
+      <p class="step"><span>What we did</span> <b>Residual-excited LPC.</b> Each syllable's LPC residual is the speech with the vocal tract taken out: Kokoro's own glottal pulses. It is cut into one-pulse grains at its pitch marks, laid down again at the tune's pitch (a grain each time the pitch's phase passes a whole cycle), and put back through the same tract filter. Consonants keep their own speed; vowels are held. The recogniser then heard most words.</p>
+<!--py scripts/sing.py Voice.grain render-->
+<figure class="code long"><figcaption><code>scripts/sing.py</code> <span>Voice.grain, render</span> <small>43 lines</small></figcaption><pre><code>def grain(self, k, pout):
+    &quot;&quot;&quot;The voiced grain nearest frame k: one pulse, Hann-windowed over two periods, scaled
+    for its new spacing (the same power).&quot;&quot;&quot;
+    t = k * HOP + WIN // 2
+    j = int(np.argmin(np.abs(self.mpos - t)))
+    m, P = self.marks[j]
+    g = self.r[512 + m - P:512 + m + P] * np.hanning(2 * P)
+    return g * np.sqrt(min(1.0, pout / P)), P
+
+def render(vo, fmap, f):
+    &quot;&quot;&quot;Sing: fmap is the analysis frame per output sample, f the pitch (Hz) per sample. Voiced
+    grains go where the pitch&#x27;s phase passes a whole cycle (so a loop with whole cycles in it
+    repeats exactly); unvoiced stretches are the residual itself, 64 samples at a time; then
+    the tract (each frame&#x27;s 1/A, interpolated) and the pre-emphasis undone.&quot;&quot;&quot;
+    n = len(fmap)
+    e = np.zeros(n + 1200)
+    ph = np.cumsum(f) / RATE
+    cross = np.nonzero(np.floor(ph[1:]) &gt; np.floor(ph[:-1]))[0]
+    for c in cross:                                     # voiced: a grain a pitch period
+        at = c + (np.floor(ph[c + 1]) - ph[c]) / (ph[c + 1] - ph[c])
+        k = fmap[min(int(at), n - 1)]
+        if vo.voiced(k) &gt;= 0.5:
+            g, P = vo.grain(k, RATE / f[c])
+            place(e, g, at - P + 600)
+    hann = np.hanning(128)
+    for q in range(0, n, 64):                           # unvoiced: the residual, as spoken
+        k = fmap[q]
+        if vo.voiced(k) &lt; 0.5:
+            t = int(k * HOP + WIN // 2)
+            e[q + 600 - 64:q + 600 + 64] += vo.r[512 + t - 64:512 + t + 64] * hann
+    e = e[600:600 + n]
+    out = np.zeros(n)
+    zi = np.zeros(ORDER)
+    for s in range(0, n, 32):
+        k = fmap[s]
+        i0 = int(k)
+        i1 = min(i0 + 1, len(vo.fr) - 1)
+        t = k - i0
+        a = vo.fr[i0][&quot;a&quot;] * (1 - t) + vo.fr[i1][&quot;a&quot;] * t
+        if np.max(np.abs(np.roots(a))) &gt;= 0.999:
+            a = vo.fr[i0][&quot;a&quot;]
+        out[s:s + 32], zi = lfilter([1.0], a, e[s:s + 32], zi=zi)
+    return lfilter([1.0], [1.0, -PRE], out)</code></pre></figure>
+<!--/py-->
+      <p>A held vowel freezes on one grain and one filter and loops. The loop holds a whole number of pitch periods, in tune to a cent, and a whole number of vibrato cycles, so it repeats exactly: the script checks it, and a two-bar note costs half a second of samples. The AYs' half comes from the same analysis a Next frame at a time: channel A sings the note, B and C the harmonics nearest the first two formants, noise for the consonants.</p>
+<!--py scripts/sing.py loop_len-->
+<figure class="code"><figcaption><code>scripts/sing.py</code> <span>loop_len</span> <small>6 lines</small></figcaption><pre><code>def loop_len(f0):
+    &quot;&quot;&quot;A loop of 0.25-0.4 s holding a whole number of pitch periods (to a cent) and of
+    vibrato cycles near 5.5 Hz.&quot;&quot;&quot;
+    best = min(range(int(0.25 * RATE), int(0.4 * RATE)),
+               key=lambda L: abs(f0 * L / RATE - round(f0 * L / RATE)) / (f0 * L / RATE))
+    return best</code></pre></figure>
+<!--/py-->
+      </article>
+
+      <article class="trick" id="mo-pi">
+      <h2>The Pi renders its own strings</h2>
+      <p class="step"><span>Wanted</span> The adagio on the Pi's 16-bit orchestra, started on the right bar, while the demo plays on at 50 fps and the sound never stops.</p>
+      <p class="step"><span>The obvious way</span> An MP3 of the strings made on a PC and sent to the Pi. Mono at 32 kbps it is 249K, 31 pages of Next memory the samples had taken, and about 45 s to send. And sending in a loop stalls the demo or the sound.</p>
+      <p class="step"><span>What we did</span> Send the 8.5K MIDI file and <b>let the Pi make the recording</b>: its own FluidSynth renders it offline with the same soundfont to a WAV kept on its SD card, named by the MIDI's MD5, so later runs only say "play". On the Next, <code>pi_tick</code> is a step machine that never waits: each time the main loop wakes it takes the Pi's bytes, does a little of its current step, and returns.</p>
+<!--src src/pi.asm pi_tick7 pi_hello-->
+<figure class="code long"><figcaption><code>src/pi.asm</code> <span>pi_tick7, pi_hello</span> <small>43 lines</small></figcaption><pre><code><span class="c">; Take what the Pi has sent, then do the next bit of the current step. Interrupts as they</span>
+<span class="c">; were. Clobbers everything but IX, IY.</span>
+<span class="l">pi_tick7:</span>
+    call pi_rx
+    ld hl, (pi_state)
+    jp (hl)
+
+<span class="c">; It answered: wait till it&#x27;s been quiet for PI_QUIET frames (it answers every newline it</span>
+<span class="c">; was sent while it booted, late), its sound into the mix.</span>
+<span class="l">pi_found:</span>
+    ld hl, (PI_FRAMES)
+    ld de, (pi_heard)
+    or a
+    sbc hl, de
+    ld de, PI_QUIET
+    sbc hl, de
+    ret c
+    nextreg $A2, $D2            <span class="c">; stereo, the Pi drives (bit 1 must be 1)</span>
+    <span class="c">; fall through</span>
+<span class="c">; Echo off, anything still playing stopped, and has it the recording already? (It says HAVE.)</span>
+<span class="l">pi_hello:</span>
+    ld hl, pi_c_hello
+    ld de, .answer
+    ld bc, PI_SHELL
+    ld a, PI_OK
+    jp pi_say
+<span class="l">.answer:</span>
+    ld a, (pi_flags)
+    and PI_HAVE
+    ld hl, pi_cue
+    jr nz, .go
+    ld hl, PI_LINES             <span class="c">; no: send it, a line of base64 at a time</span>
+    ld (pi_left), hl
+    ld hl, $C000
+    ld (pi_src), hl
+    ld a, PI_PAGE0
+    ld (pi_page), a
+    ld hl, pi_c_get
+    ld (pi_ptr), hl
+    ld hl, pi_data
+<span class="l">.go:</span>
+    ld (pi_state), hl
+    ret</code></pre></figure>
+<!--/src-->
+      <p>The lines it types come from the song's script, which also packs the MIDI file as lines of base64. <code>head -n N | base64 -d</code> takes them, rather than a here-document, so the shell doesn't prompt for each line.</p>
+<!--py scripts/carrier.py pi_include-->
+<figure class="code"><figcaption><code>scripts/carrier.py</code> <span>pi_include</span> <small>35 lines</small></figcaption><pre><code>def pi_include(mid):
+    &quot;&quot;&quot;The MIDI file padded to whole lines of base64, and pi.inc for src/pi.asm: where the song
+    starts the Pi, the file&#x27;s size, and the lines the Next types to the Pi&#x27;s shell (each ending
+    $0A, then 0). The Pi makes the recording itself, once (the owner&#x27;s &quot;a recording, sent
+    once&quot;; an MP3 made here would need ~32 pages of Next memory, which the samples have taken):
+    the Next sends the MIDI file, the Pi renders it with its own FluidSynth and FluidR3 GM (the
+    soundfont of the approved local render) to a WAV in its persistent /NextPi, named by the
+    MIDI&#x27;s MD5 (a new score is rendered again, an old one deleted), and plays that with aplay
+    at the adagio: no synthesis while it plays, lighter for a Pi Zero than live MIDI or MP3.
+    A receive cut short (the Next reset) ends itself (`timeout`, at 3,000 bytes a second, the
+    slowest pi_tick sends, and 30 s more): the Next can&#x27;t ^C it (pi.asm, pi_look); pipefail
+    and the mv keep a broken file from counting. Each command ends &quot;CWOK&quot; and the check answers
+    &quot;HAVE&quot; (written CW&quot;&quot;OK, HA&quot;&quot;VE, so the tty&#x27;s echo of the line can&#x27;t match).&quot;&quot;&quot;
+    import hashlib
+    data = mid + bytes(-len(mid) % PI_LINE)
+    name = f&quot;/NextPi/cw-{hashlib.md5(mid).hexdigest()[:8]}.wav&quot;
+    lines = len(data) // PI_LINE
+    ok = &#x27;echo CW&quot;&quot;OK&#x27;                                  # (src/pi.asm waits for its CWOK)
+    cmds = {&quot;pi_c_hello&quot;: f&quot;stty -echo;nextpi-play_stop;killall aplay 2&gt;/dev/null;&quot;
+                          f&#x27;[ -s {name} ] &amp;&amp; echo HA&quot;&quot;VE;{ok}&#x27;,
+            &quot;pi_c_get&quot;: f&quot;set -o pipefail;rm -f /NextPi/cw-*;timeout {lines * 77 // 3000 + 30} &quot;
+                        f&quot;head -n {lines}|base64 -d &gt;/ram/cw.mid&amp;&amp;fluidsynth -ni -T wav -F &quot;
+                        f&quot;/ram/cw.wav -r 44100 /usr/share/sounds/sf2/FluidR3_GM.sf2 /ram/cw.mid &quot;
+                        f&quot;&gt;/dev/null 2&gt;&amp;1&amp;&amp;mv /ram/cw.wav {name}&amp;&amp;{ok}&quot;,
+            &quot;pi_c_play&quot;: f&quot;aplay -q {name} &amp;&quot;}
+    out = [&quot;; Made by scripts/carrier.py: the Pi&#x27;s part of the adagio (src/pi.asm).&quot;,
+           f&quot;PI_CUE   EQU {PI_BAR * BAR - PI_LEAD}    ; the song frame that starts it &quot;
+           f&quot;(bar {PI_BAR}, {PI_LEAD} frames early)&quot;,
+           f&quot;PI_LINES EQU {lines}    ; lines of base64, {PI_LINE} bytes each&quot;,
+           f&quot;PI_PAGES EQU {-(-len(data) // 8192)}&quot;]
+    for label, c in cmds.items():
+        b = list(c.encode()) + [10, 0]
+        out += [f&quot;; {c}&quot;, f&quot;{label}:&quot;] + [f&quot;    DB {&#x27;, &#x27;.join(map(str, b[i:i + 32]))}&quot;
+                                          for i in range(0, len(b), 32)]
+    return data, &quot;\n&quot;.join(out) + &quot;\n&quot;</code></pre></figure>
+<!--/py-->
+      <p>Three traps, all found in JNEXT's emulated Pi. <b>The shell answers late:</b> it works through every newline sent while it booted (the search for the Pi sends one a second), so prompts come in a burst long after, and a prompt is no sign a command has run. Each command ends <code>echo CW""OK</code> (the quotes so the terminal's echo of the line can't match), and the Next waits for <code>CWOK</code>. <b>Never ^C a Pi that may be booting:</b> it stops the shell's start-up script before it sets its prompt, for good. And <b>the sound engine owns the nextreg ports</b>, so the UART's speed, which depends on the video timing, is read once at start, before the sound runs.</p>
+      <p>Honestly: the emulated Pi takes the file and runs the commands, but it is too slow to be heard playing. The strings have been heard only from a local render with the same soundfont. Their start, their level and the first run's render time wait for a real Next.</p>
+      </article>
+
+      <article class="trick" id="mo-overlay">
+      <h2>The overlay and the CPU bar</h2>
+      <p class="step"><span>Wanted</span> A label as each sound device first comes in, and a thin bar showing how much of the CPU the sound takes, over every part, costing next to nothing.</p>
+      <p class="step"><span>The obvious way</span> Time the sound from main code. Main code can't read the raster: the line number is a nextreg, and the sound engine owns the nextreg ports (<code>$243B</code>/<code>$253B</code>) while it runs.</p>
+      <p class="step"><span>What we did</span> The engine records it. As each half's work ends, the interrupt reads the raster line and keeps its low byte (<code>snd_end0</code>, <code>snd_end1</code>); the overlay turns them into lines of 311. The bar is a kept line along the bottom row, so each frame draws only its change, longer in colour or shorter in black, and every 32 frames the whole of it, to mend any gap a part's erase cut. Labels are sprites, a pattern uploaded a frame. About 0.5% of a frame in all. The handler below also shows the <code>RETI</code> first thing, and the guard for JNEXT's interrupt straight after an <code>EI</code>.</p>
+<!--src src/mixer.asm snd_irq-->
+<figure class="code long"><figcaption><code>src/mixer.asm</code> <span>snd_irq</span> <small>70 lines</small></figcaption><pre><code><span class="c">; The line interrupt, twice a frame. Keeps every register.</span>
+<span class="l">snd_irq:</span>
+    ex (sp), hl                 <span class="c">; came in on a timer voice&#x27;s last jump (JNEXT can take an</span>
+    push af                     <span class="c">; interrupt straight after an EI)? Then return to where that</span>
+    ld a, l                     <span class="c">; jump was going: other timer voices will rewrite it meanwhile</span>
+    cp low tv_irq.jp
+    jr nz, .from
+    ld a, h
+    cp high tv_irq.jp
+    jr nz, .from
+    ld hl, (tv_irq.jp + 1)
+<span class="l">.from:</span>
+    pop af
+    ex (sp), hl
+    call reti_now               <span class="c">; out of service at once, so the CTC can break in</span>
+    ei
+    push af
+    push bc
+    push de
+    push hl
+    push ix
+    push iy
+    ex af, af&#x27;
+    push af
+    ld bc, $243B
+    ld a, $53
+    out (c), a
+    inc b
+    in a, (c)
+    push af                     <span class="c">; slot 3&#x27;s page, put back at the end</span>
+    call snd_slots
+    push hl
+    call snd_work
+    ld bc, $243B
+    ld a, $1F
+    out (c), a
+    inc b
+    in e, (c)
+    ld a, (snd_phase)
+    or a
+    ld a, e
+    jr z, .p_mid
+    ld (snd_end0), a
+    jr .p_done
+<span class="l">.p_mid:</span>
+    ld (snd_end1), a
+<span class="l">.p_done:</span>
+    ld a, (snd_phase)           <span class="c">; 0: that was line 156&#x27;s half</span>
+    or a
+    jr nz, .not_mid
+    ld hl, (frames)
+    ld (mid_frame), hl
+<span class="l">.not_mid:</span>
+    pop hl
+    ld a, l
+    nextreg $56, a
+    ld a, h
+    nextreg $57, a
+    pop af
+    nextreg $53, a
+    pop af
+    ex af, af&#x27;
+    pop iy
+    pop ix
+    pop hl
+    pop de
+    pop bc
+    pop af
+    ei
+    reti</code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-key">
+      <h2>Press a key, and the computer answers</h2>
+      <p class="step"><span>Wanted</span> For the party, when someone taps the keyboard: the ship's computer answers <i>"I'm sorry. I'm afraid I can't stop the music."</i>, its red eye glowing with the words, and the demo carries on. Holding BREAK for two seconds still gets out.</p>
+      <p class="step"><span>The obvious way</span> Borrow one of the song's eight voices, or put the sample in the song. The song uses all eight, so borrowing one cuts a part off mid-note, and a sample in the song can't be started by a key. And the mixer has no clamp: each voice's bytes are added into its bus and wrap on overflow, while a key can come at any frame.</p>
+      <p class="step"><span>What we did</span> <b>A ninth voice the song never plays.</b> Main code sets one byte; the next line 0 interrupt copies a 16-byte voice record into the ninth voice (start, end, volume, step 1.0, the centre bus) and the mixer's loop just runs to nine. Unpitched, it costs 34 T a sample, about 2.7% of the CPU while it speaks. Its volume is worked out by the song's script as the most that can't overflow the centre bus over the loudest sample anywhere in the song. Eight Voices builds without it, byte for byte as before.</p>
+<!--src src/mixcode.asm shot_go-->
+<figure class="code"><figcaption><code>src/mixcode.asm</code> <span>shot_go</span> <small>19 lines</small></figcaption><pre><code><span class="c">; Start the one-shot (Carrier Wave&#x27;s answer, J5: SHOT_* from carrier.py&#x27;s answer.inc) on the</span>
+<span class="c">; voice after the song&#x27;s eight, unpitched on the centre bus, from its start: main code asked</span>
+<span class="c">; by setting snd_shot. Restarts it if it&#x27;s playing. Clobbers AF, BC, DE, HL.</span>
+<span class="l">shot_go:</span>
+    xor a
+    ld (snd_shot), a
+    ld hl, shot_voice
+    ld de, voices + NVOICES * V_SIZE
+    ld bc, V_SIZE
+    ldir
+    ret
+<span class="l">shot_voice:</span>                     <span class="c">; its fields (V_*): on, volume, position, end, no loop, fraction,</span>
+    DB 1, SHOT_VOL              <span class="c">; step 1.0, the centre bus, (no sample number)</span>
+    DB low SHOT_POS, high SHOT_POS, SHOT_POS &gt;&gt; 16
+    DB low SHOT_END, high SHOT_END, SHOT_END &gt;&gt; 16
+    DB 0, 0, 0, 0
+    DW $0100
+    DB 0, 0
+    ASSERT $ - shot_voice == V_SIZE &amp;&amp; SHOT_POS &gt;&gt; 16 &lt; 32</code></pre></figure>
+<!--/src-->
+<!--src src/cw_overlay.asm keys-->
+<figure class="code long"><figcaption><code>src/cw_overlay.asm</code> <span>keys</span> <small>59 lines</small></figcaption><pre><code><span class="c">; The keyboard, each frame drawn from the song&#x27;s start: a new press (after no key down) while</span>
+<span class="c">; the eye is off asks the engine for the answer (snd_shot) and starts the eye; BREAK (CAPS SHIFT</span>
+<span class="c">; + SPACE) held for BRK_FRAMES frames resets, as the end does. Clobbers AF, BC, DE, HL.</span>
+<span class="l">keys:</span>
+    ld a, (song + 1)
+    rla
+    ret c                       <span class="c">; before the song ($FFFF)</span>
+    ld a, $FE                   <span class="c">; BREAK: CAPS SHIFT (row $FE, bit 0) and SPACE (row $7F, bit 0)</span>
+    in a, ($FE)
+    ld c, a
+    ld a, $7F
+    in a, ($FE)
+    or c
+    rra
+    ld hl, (frames)
+    jr c, .no_break
+    ld a, (brk_on)
+    or a
+    jr nz, .held
+    ld (brk_t0), hl
+    inc a
+    ld (brk_on), a
+    jr .any
+<span class="l">.held:</span>
+    ld de, (brk_t0)
+    or a
+    sbc hl, de
+    ld de, BRK_FRAMES
+    sbc hl, de
+    jp nc, cw_reset
+    jr .any
+<span class="l">.no_break:</span>
+    xor a
+    ld (brk_on), a
+<span class="l">.any:</span>
+    xor a                       <span class="c">; every row</span>
+    in a, ($FE)
+    cpl
+    and $1F                     <span class="c">; the keys down</span>
+    ld hl, kdown
+    ld c, (hl)
+    ld (hl), a
+    or a
+    ret z                       <span class="c">; none down</span>
+    inc c
+    dec c
+    ret nz                      <span class="c">; one was down already: not a new press</span>
+    ld a, (eye_on)
+    or a
+    ret nz                      <span class="c">; still answering</span>
+    inc a
+    ld (snd_shot), a            <span class="c">; the engine starts the voice at its next line 0</span>
+    ld (eye_on), a
+    ld hl, (frames)
+    inc hl
+    ld (eye_t0), hl             <span class="c">; (the engine&#x27;s next frame: the voice&#x27;s first)</span>
+    xor a
+    ld (eye_up), a
+    jp hide                     <span class="c">; the label off: the eye takes its sprites and patterns</span></code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-merge">
+      <h2>Merging seven parts built apart</h2>
+      <p>Parts 2 to 8 and the overlay were built by separate agents, each in its own copy of the code, each checked alone: 50 fps, every sound byte right, screenshots that looked right. Merged, some things went wrong that no part could have seen alone.</p>
+      <ul>
+        <li><b>Row 15's black.</b> Part 5's tunnel and gate showed thick teal bars right across the screen. The overlay drew its CPU bar in palette index <code>$F0</code>: row 15, level 0, an entry no line is ever drawn in, set to teal. But the Copper band adds an offset to each line's palette row, so on a line with offset 15 every black pixel became <code>$F0</code>. Every row's level 0 must stay black. The bar now uses the neon palette's own dim cyan on row 255, which is below the band.</li>
+        <li><b>The PI label.</b> It showed with no Pi: JNEXT's UART sends a few stray bytes, and any byte had counted as an answer. It now waits until the Pi has been told to play.</li>
+        <li><b>Labels in the way.</b> The device labels sat on part 2's console and part 3's board. Each label now has its own place, clear of its part's picture.</li>
+        <li><b>A tick before its set-up.</b> The effects came a day later the same way: the framework first, then four agents by part group. Merged, a test build that starts the song at bar 72 showed a star stuck in the overlay's sprites. The sparks' and stars' tick loops over their count, which is 0 before their set-up, and <code>djnz</code> makes 0 into 256: one early call wrote all 128 sprites. Both now return at once until they are set up.</li>
+      </ul>
+      <p>Then everything was checked together: every DAC byte and AY write over the song and its loop, and all eight parts at 50 fps with not one frame dropped.</p>
+      </article>
+
+      <article class="trick" id="mo-trim">
+      <h2>Room for a real Next: the peaks trimmed</h2>
+      <p class="step"><span>Wanted</span> The effects had pushed four parts' worst frames to 59-63% of a frame. With the sound's 38% on top that was about 95% in JNEXT, with no margin for a real Next, whose timing no emulator matches exactly. Each part's peak had to come down to about 55%, with every effect still on the screen.</p>
+      <p class="step"><span>The obvious way</span> Turn effects down across the board until the maximum falls. The maximum says how bad, not where, and the peaks were single frames.</p>
+      <p class="step"><span>What we did</span> Found the frames first: listing each part's heaviest song frames showed four kinds of peak, each a frame or a few. The cut from one scene to the next is the trap: the new scene's first two frames also rub out the old one's lines, so an effect started on the cut lands on the two heaviest frames there are. Part 5's gate burst its sparks on its first kick; two frames later, and with the old scene's nearest ring left out of its last two frames, the gate's start went from 58.8% to 52.6%. Bursts of sparks spread over 2-4 frames, feedback limited to fewer lines on its first frames (those feed back the trench's long lines), and part 7's trail switched off two frames sooner. The heaviest frame is now 55.4%, in part 6, and the demo ran without a hitch in CSpect.</p>
+      </article>
+
+      <article class="trick" id="mo-traps">
+      <h2>The traps, honestly</h2>
+      <p>Some of these took longer than the tricks. They are here so you don't have to find them again.</p>
+      <ul>
+        <li><b>JNEXT is not CSpect, and neither is a Next.</b> CSpect's DMA runs 5-8% slow at the prescaler that is exact in JNEXT (the calibration above). CSpect stops when the Copper runs memory that hasn't been written. JNEXT takes an interrupt straight after an <code>EI</code>. JNEXT's chips are in YM mode. When something sounded wrong, playing the maker the song's own preview, made by the same model the check uses, split "the emulator plays it wrong" from "the music is wrong" in one question: twice it was the emulator, three times the music.</li>
+        <li><b>The halt race.</b> The main loop hands a finished screen to line 0's interrupt, then sleeps until it's shown. A <code>halt</code> straight after the hand-over sleeps on to the next interrupt if line 0's slips in first. A plain poll instead lost a centre-bus byte a frame in JNEXT, but only in the light bars, where the poll ran most of the frame; the cause isn't pinned down. What works: <code>di</code>, check, <code>ei : halt</code>, since on a Z80 <code>EI</code> lets one more instruction run, so nothing slips between the check and the halt.</li>
+        <li><b>A signed CYCLE.</b> The timing check logs JNEXT's T-state counter at marks in the main loop. JNEXT prints it as a signed 32-bit number, so after about 77 seconds it goes negative and every frame after looked wildly long or short. The check unwraps it.</li>
+        <li><b>A palette change shows from the line it's made on.</b> The main loop can only write the palette while the last frame is on the screen, so a flash's first frame splits where the beam was. Part 4 writes its eye's colours after drawing, when the beam is past the eye; parts 5 and 6 flash only on the booms.</li>
+        <li><b>nextreg <code>$41</code>'s blue has four levels</b> (0, 3, 5 and 7 of 7): a dark grey bezel came out blue until colours were matched against those.</li>
+      </ul>
+<!--src src/carrier.asm main-->
+<figure class="code"><figcaption><code>src/carrier.asm</code> <span>main</span> <small>28 lines</small></figcaption><pre><code><span class="c">; Draw a frame into the back buffer, hand it to line 0&#x27;s interrupt (l2_next), wait till</span>
+<span class="c">; it&#x27;s shown.</span>
+<span class="l">main:</span>
+    call band_make              <span class="c">; (now, long before line 156&#x27;s interrupt copies it: never torn)</span>
+    ld a, (back)
+    call fx_frame               <span class="c">; (it calls wire_begin)</span>
+    call scene
+    call wire_end
+    ld (l2_next), a
+<span class="l">.wait:</span>
+    call pi_tick                <span class="c">; the Pi&#x27;s work, a little at each wake-up (pi.asm)</span>
+                                <span class="c">; halt, not a poll: a bare poll lost a centre byte a frame in</span>
+    di                          <span class="c">; the light bars (JNEXT, 25 November 2026; cause not pinned</span>
+    ld a, (l2_next)             <span class="c">; down: MAKING-OF.md). Checked with</span>
+    or a                        <span class="c">; interrupts off: one between the check and the halt would</span>
+    jr z, .shown                <span class="c">; be missed, the halt sleeping on to line 155 (EI lets one</span>
+    ei                          <span class="c">; more instruction run first: on a Z80, not in JNEXT)</span>
+    halt
+    jr .wait
+<span class="l">.shown:</span>
+    ei
+    ld a, (back)
+    xor 1
+    ld (back), a
+    ld hl, (wframe)
+    inc hl
+    ld (wframe), hl
+    jr main</code></pre></figure>
+<!--/src-->
+      </article>
+
+      <article class="trick" id="mo-checked">
+      <h2>How it was checked</h2>
+      <p>The script that makes the song also plays it through a Python model of the song player, the mixer and the AY player, and refuses a mix that would overflow a bus. JNEXT logs every DAC write and every AY write; over the whole song and into its loop, with the pictures running, every one matched the model, and the centre bus kept pace with the Copper's. A second check runs the demo in JNEXT and logs where each frame's drawing starts and ends: not one frame dropped in any part. The key's answer has a test build that presses keys at four bars, the busiest among them, and still matches every byte. Speech recognition run on JNEXT's recordings reads the sung words and the answer over the music.</p>
+      <p>It has been run in JNEXT, and the finished demo, effects and all, ran as it should in CSpect (which has no Pi, so no strings). It has not yet run on a real Next, and the Pi's strings have not yet been heard from a Pi.</p>
+      </article>
+
+      <article class="trick" id="mo-credit">
+      <h2>How it was made</h2>
+      <p>Carrier Wave was designed and directed by its maker: the idea, the story, the sound it should have, which trade-offs to take, and every judgement by ear and eye, including the audition's rejections. The code, the music and picture scripts and this write-up were written and tested by Claude, an AI coding agent made by Anthropic, working under that direction; several Claude agents built the parts at the same time, each in its own copy of the code, and their work was merged and checked together. It ran the builds, the emulator checks and the byte-for-byte comparisons above. Everything was tested in JNEXT and the finished demo was watched in CSpect; none of it has yet run on a real Next. The codekit's routines were written the same way, and their tests run in JNEXT.</p>
+      </article>
+
+    </div>
+    <aside class="card numbers">
+      <h3>The codekit</h3>
+      <dl><dt>Download</dt><dd><a href="../../files/sounds-lab-codekit.zip" download>sounds-lab-codekit.zip</a></dd><dt>Licence</dt><dd>MIT: use it, change it, share it, keep the notice</dd><dt>Builds with</dt><dd>sjasmplus (tested with 1.24), to a .nex for core 3.0.6 on</dd><dt>line320.asm</dt><dd>lines on 320&times;256 Layer 2, rubbed out by their records</dd><dt>wire3d.asm</dt><dd>3D wireframes, the matrix written into the code</dd><dt>xy_scope.asm</dt><dd>an XY oscilloscope of two byte streams</dd><dt>And Eight Voices&#8217;</dt><dd>the sound engine this demo runs on, the scope, the Copper band, the palette fade</dd><dt>The PDF</dt><dd><a href="../../files/carrier-wave-making-of.pdf">carrier-wave-making-of.pdf</a></dd></dl>
+      <h3>The tricks</h3>
+      <dl><dt>Wireframe engine</dt><dd>matrix in code, erase by records, exact clipping, a palette offset a line</dd><dt>Parts in pages</dt><dd>a dispatcher, a trampoline, models as code</dd><dt>Kept lines</dt><dd>text, maps and blooms drawn once</dd><dt>Palette light</dt><dd>movement with nothing redrawn</dd><dt>Flat 3D</dt><dd>one table, two multiplies a point</dd><dt>Oscilloscope music</dt><dd>155 samples, a picture a look</dd><dt>The effects</dt><dd>the screen, the records and the band, reused</dd><dt>The DMA</dt><dd>its rate calibrated at start-up</dd><dt>Timer voices</dt><dd>CTC-driven AY pulses inside a POP loop</dd><dt>The AY player</dt><dd>patterns over pages, no table</dd><dt>Glide and prepitch</dt><dd>a slide, and pitched notes for half the CPU</dd><dt>The voice</dt><dd>residual-excited LPC</dd><dt>The Pi</dt><dd>a step machine over the UART</dd><dt>The answer</dt><dd>a ninth voice</dd></dl>
+    </aside>
+  </div>
+</section>
+
+<section id="download" class="wrap">
+  <div class="card download">
+    <div>
+      <p class="eyebrow">Download</p>
+      <h2>Load it yourself</h2>
+      <p>For a ZX Spectrum Next with <b>2MB</b>. The adagio's strings at the end need the Next's <b>Raspberry Pi</b> (NextPi): without one the Next plays its own pads there, and the rest of the demo is the same. At the end it switches off like an old TV and resets into the Next's boot.</p>
+      <p class="meta"><code>carrier-wave.nex</code>, <!--cw-->27 November 2026, 1360 KB<!--/cw--></p>
+      <div class="actions"><a class="btn" href="../../files/carrier-wave.nex" download>Download carrier-wave.nex</a></div>
+    </div>
+    <ol class="steps">
+      <li><b>On a Next:</b> copy <code>carrier-wave.nex</code> to the SD card, find it in the Browser and press ENTER. The first time, the Pi renders the strings from a MIDI file in the background while the demo plays (it keeps the recording on its card for next time). Not yet tried on a real Next or a Pi.</li>
+      <li><b>In CSpect</b> (with the Next's ROMs in its folder, as its readme says): <code>CSpect.exe -zxnext -s28 -w3 carrier-wave.nex</code>. CSpect has no Pi, so no strings.</li>
+      <li><b>Press any key</b> while it plays, and the ship's computer answers. Hold CAPS SHIFT and SPACE for two seconds to get out.</li>
+      <li>Made and checked at 50 Hz. The song ticks once a frame, so at 60 Hz it would play faster.</li>
+    </ol>
+  </div>
+</section>
+
+<nav class="wrap pager" aria-label="Other pages">
+  <a href="../../">&larr; Next Sound Lab</a>
+  <a href="../eight-voices/">Eight Voices, One Copper &rarr;</a>
+</nav>
+</main>
+
+<footer class="wrap foot">
+  <img src="../../icon.png" width="24" height="24" alt="">
+  <div>
+    <p>Next Sound Lab is a set of sound experiments for the ZX Spectrum Next, written in Z80N assembly. Made in the UK, by the maker of <a href="https://mikeynma.github.io/">games for the ZX Spectrum Next</a>, and the sister of the <a href="https://mikeynma.github.io/spectrum-sound-lab/">Spectrum Sound Lab</a> for the original Spectrum.</p>
+    <p class="small">Everything here is our own code, music, sounds and pictures, except Daisy Bell's tune (Harry Dacre, 1892). The voices were made with the Kokoro-82M speech model, under the Apache License 2.0. The Pi's strings are FluidSynth with the FluidR3 GM soundfont. Text in Geist, under the SIL Open Font License. The codekit's routines are under the MIT licence.</p>
+  </div>
+</footer>
+<dialog class="lightbox" aria-label="Screenshot">
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button class="lb-btn lb-prev" type="button" aria-label="Previous picture">&lsaquo;</button>
+  <button class="lb-btn lb-next" type="button" aria-label="Next picture">&rsaquo;</button>
+  <button class="lb-btn lb-close" type="button" autofocus aria-label="Close">&times;</button>
+</dialog>
+<script src="../../site.js"></script>
+</body>
+</html>
